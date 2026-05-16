@@ -1,0 +1,4326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hubbard Schedule</title>
+
+<!-- PWA: theme color matches the dark surface so the Android status bar blends in -->
+<meta name="theme-color" content="#0f1419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hubbard">
+
+<!-- Inline icon: SVG calendar mark in dark theme. Sized to work as 192/512 px home icon. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230f1419'/><rect x='32' y='52' width='128' height='112' rx='12' fill='%231a2129' stroke='%231F5C9E' stroke-width='4'/><rect x='32' y='52' width='128' height='28' rx='12' fill='%231F5C9E'/><circle cx='62' cy='44' r='10' fill='%231F5C9E'/><circle cx='130' cy='44' r='10' fill='%231F5C9E'/><rect x='56' y='44' width='12' height='24' rx='3' fill='%23E6E8EB'/><rect x='124' y='44' width='12' height='24' rx='3' fill='%23E6E8EB'/><text x='96' y='138' font-family='sans-serif' font-size='52' font-weight='700' fill='%23E6E8EB' text-anchor='middle'>H</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230f1419'/><rect x='32' y='52' width='128' height='112' rx='12' fill='%231a2129' stroke='%231F5C9E' stroke-width='4'/><rect x='32' y='52' width='128' height='28' rx='12' fill='%231F5C9E'/><circle cx='62' cy='44' r='10' fill='%231F5C9E'/><circle cx='130' cy='44' r='10' fill='%231F5C9E'/><rect x='56' y='44' width='12' height='24' rx='3' fill='%23E6E8EB'/><rect x='124' y='44' width='12' height='24' rx='3' fill='%23E6E8EB'/><text x='96' y='138' font-family='sans-serif' font-size='52' font-weight='700' fill='%23E6E8EB' text-anchor='middle'>H</text></svg>">
+
+<!-- PWA manifest as inline data URL so we don't need a separate manifest.json file -->
+<link rel="manifest" href='data:application/manifest+json,{"name":"Hubbard Schedule","short_name":"Hubbard","start_url":"./","display":"standalone","background_color":"%230f1419","theme_color":"%230f1419","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 192 192%27><rect width=%27192%27 height=%27192%27 rx=%2740%27 fill=%27%230f1419%27/><rect x=%2732%27 y=%2752%27 width=%27128%27 height=%27112%27 rx=%2712%27 fill=%27%231a2129%27 stroke=%27%231F5C9E%27 stroke-width=%274%27/><rect x=%2732%27 y=%2752%27 width=%27128%27 height=%2728%27 rx=%2712%27 fill=%27%231F5C9E%27/><circle cx=%2762%27 cy=%2744%27 r=%2710%27 fill=%27%231F5C9E%27/><circle cx=%27130%27 cy=%2744%27 r=%2710%27 fill=%27%231F5C9E%27/><rect x=%2756%27 y=%2744%27 width=%2712%27 height=%2724%27 rx=%273%27 fill=%27%23E6E8EB%27/><rect x=%27124%27 y=%2744%27 width=%2712%27 height=%2724%27 rx=%273%27 fill=%27%23E6E8EB%27/><text x=%2796%27 y=%27138%27 font-family=%27sans-serif%27 font-size=%2752%27 font-weight=%27700%27 fill=%27%23E6E8EB%27 text-anchor=%27middle%27>H</text></svg>","sizes":"192x192","type":"image/svg+xml","purpose":"any"}]}'>
+
+<style>
+  :root {
+    --bg: #0f1419;
+    --surface: #1a2129;
+    --surface-2: #232c36;
+    --border: #2e3a47;
+    --text: #e8eef4;
+    --text-dim: #8a99aa;
+    --keith: #4a9eff;     /* blue = Keith */
+    --jamie: #ff6b6b;     /* red  = Jamie */
+    --fire: #ff9933;      /* orange = fire shift */
+    --alert: #ffd644;
+    --good: #4ade80;
+    --conflict: #ff4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Iowan Old Style', 'Hoefler Text', Georgia, 'Times New Roman', serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+    max-width: 900px;
+    margin: 0 auto;
+    font-size: 16px;
+  }
+  h1 {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-weight: 200;
+    font-size: 22px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  h2 {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 28px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  /* ===== Today panel ===== */
+  .today {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--keith);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .today.jamie-day { border-left-color: var(--jamie); }
+  .today .date {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .today .status {
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .today .detail {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .today .next-exchange {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--text);
+  }
+  /* ===== Sync button ===== */
+  .sync-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: var(--border); }
+  button.primary { background: var(--keith); color: white; border-color: var(--keith); }
+  button.primary:hover { background: #2d7fd6; }
+  button.danger { color: var(--conflict); }
+  /* ===== Alerts ===== */
+  .alerts {
+    margin-bottom: 20px;
+  }
+  .alert {
+    background: var(--surface);
+    border-left: 4px solid var(--alert);
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .alert.urgent { border-left-color: var(--conflict); }
+  .alert .alert-body { flex: 1; }
+  .alert .alert-meta {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  /* Compact ADHD-friendly alert card (m56/m58 — slimmer single-line collapsed form) */
+  .alerts-summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    padding: 6px 0;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 600;
+    user-select: none;
+  }
+  .alerts-summary::-webkit-details-marker {
+    color: var(--text-dim);
+  }
+  .alerts-summary .summary-count {
+    color: var(--text-dim);
+    font-weight: normal;
+    margin-left: 8px;
+  }
+  #alertsArea {
+    margin-top: 6px;
+    margin-bottom: 16px;
+  }
+  .alert-compact {
+    background: var(--surface);
+    border-left: 3px solid var(--alert);
+    border-radius: 3px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    transition: background 0.15s ease;
+  }
+  .alert-compact:hover {
+    background: rgba(255,255,255,0.02);
+  }
+  .alert-compact.urgent {
+    border-left-color: var(--conflict);
+  }
+  .alert-compact.resolved {
+    opacity: 0.45;
+    border-left-color: var(--text-dim);
+  }
+  .alert-compact .alert-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .alert-compact .alert-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .alert-compact .alert-date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .alert-compact .alert-what {
+    font-size: 12px;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .alert-compact .alert-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .alert-compact .alert-badge.past,
+  .alert-compact .alert-badge.today,
+  .alert-compact .alert-badge.urgent { background: var(--conflict); color: #fff; }
+  .alert-compact .alert-badge.soon { background: var(--alert); color: #000; }
+  .alert-compact .alert-badge.okay { background: var(--keith); color: #fff; }
+  .alert-compact .alert-badge.far {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .alert-compact .alert-details {
+    display: none;
+    padding: 8px 12px 10px 12px;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+  }
+  .alert-compact.expanded .alert-details {
+    display: block;
+  }
+  .alert-compact .alert-detail-line {
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+  .alert-compact .alert-detail-line:last-child {
+    margin-bottom: 0;
+  }
+  .alert-compact .alert-buttons {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .alert-compact .alert-btn {
+    flex: 1;
+    min-width: 100px;
+    background: var(--keith);
+    color: #fff;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 3px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+  .alert-compact .alert-btn.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .alert-compact .alert-btn:hover {
+    opacity: 0.85;
+  }
+  /* ===== Day list ===== */
+  .day-list { margin-bottom: 24px; }
+  .day {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 6px;
+    display: grid;
+    grid-template-columns: 80px 100px 1fr 80px;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .day.today { border-color: var(--keith); border-width: 2px; }
+  .day .day-date {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+  .day .day-date .day-num {
+    font-size: 18px;
+    color: var(--text);
+    font-weight: 300;
+    display: block;
+    line-height: 1;
+  }
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-family: 'Helvetica Neue', sans-serif;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: white;
+  }
+  .pill.keith { background: var(--keith); }
+  .pill.jamie { background: var(--jamie); }
+  .pill.fire  { background: var(--fire); color: #1a1a1a; }
+  .day .day-events {
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+  .day .day-events .event-name { color: var(--text); }
+  .day .day-events .conflict { color: var(--conflict); font-weight: 600; }
+  .day .day-actions { text-align: right; }
+  .day .swap-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 8px;
+    font-size: 10px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .day .swap-btn:hover { color: var(--text); }
+  .day.swapped { background: rgba(255, 214, 68, 0.08); }
+  .day.swapped::after {
+    content: '↺ swapped';
+    color: var(--alert);
+    font-size: 10px;
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  /* ===== Forms ===== */
+  .form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  input, textarea, select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    flex: 1;
+    min-width: 120px;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--keith);
+  }
+  label {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .event-list {
+    list-style: none;
+    margin-top: 12px;
+  }
+  .event-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .event-list li:last-child { border-bottom: none; }
+  .event-list .event-info { flex: 1; }
+  .event-list .event-date { color: var(--text-dim); font-size: 11px; }
+  .event-list .event-delete {
+    background: transparent;
+    border: none;
+    color: var(--conflict);
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .toggle-row {
+    display: flex;
+    gap: 16px;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+  .toggle-row label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* ===== Holiday strip ===== */
+  .holiday-banner {
+    background: linear-gradient(90deg, rgba(255, 214, 68, 0.15), transparent);
+    border-left: 3px solid var(--alert);
+    padding: 8px 12px;
+    margin: 4px 0;
+    font-size: 12px;
+    border-radius: 4px;
+  }
+  .holiday-banner.controlling {
+    background: linear-gradient(90deg, rgba(255, 68, 68, 0.15), transparent);
+    border-left-color: var(--conflict);
+  }
+  .footer-note {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    line-height: 1.6;
+  }
+  details summary {
+    cursor: pointer;
+    padding: 10px 0;
+    color: var(--text-dim);
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  details[open] summary { color: var(--text); }
+
+  /* View toggle */
+  .view-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .vt-btn {
+    background: var(--surface);
+    color: var(--text-dim);
+    border: none;
+    border-right: 1px solid var(--border);
+    padding: 4px 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'Helvetica Neue', sans-serif;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .vt-btn:last-child { border-right: none; }
+  .vt-btn.active { background: var(--keith); color: white; }
+
+  /* Week view */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .week-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px;
+    min-height: 130px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .week-cell.today { border-color: var(--keith); border-width: 2px; }
+  .week-cell .wc-dow {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .week-cell .wc-num {
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .week-cell .wc-parent {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 9px;
+    color: white;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .week-cell .wc-parent.keith { background: var(--keith); }
+  .week-cell .wc-parent.jamie { background: var(--jamie); }
+  .week-cell .wc-fire {
+    color: var(--fire);
+    font-size: 10px;
+  }
+  .week-cell .wc-event {
+    color: var(--text-dim);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-cell .wc-event.conflict { color: var(--conflict); font-weight: 600; }
+  .week-cell .wc-holiday { color: var(--alert); font-size: 10px; }
+
+  /* Month view */
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .month-head {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 4px 0;
+  }
+  .month-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 4px 4px 2px;
+    min-height: 64px;
+    font-size: 10px;
+    position: relative;
+  }
+  .month-cell.out { opacity: 0.3; }
+  .month-cell.today { border-color: var(--keith); border-width: 2px; }
+  .month-cell .mc-num {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .month-cell .mc-bar {
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 3px;
+  }
+  .month-cell .mc-bar.keith { background: var(--keith); }
+  .month-cell .mc-bar.jamie { background: var(--jamie); }
+  .month-cell .mc-fire {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 9px;
+    color: var(--fire);
+  }
+  .month-cell .mc-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    margin: 0 1px;
+  }
+  .month-cell .mc-dot.event { background: var(--text); }
+  .month-cell .mc-dot.conflict { background: var(--conflict); }
+  .month-cell .mc-dot.holiday { background: var(--alert); }
+
+  /* Info icon and modal */
+  .info-icon {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 14px;
+    font-family: Georgia, serif;
+    font-style: italic;
+    cursor: pointer;
+  }
+  .info-icon:hover { color: var(--text); border-color: var(--text); }
+  .modal-backdrop {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 40px;
+    z-index: 100;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 24px;
+    position: relative;
+  }
+  .modal h3 {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+  .modal h4 {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--keith);
+    margin: 16px 0 6px;
+  }
+  .modal p, .modal li { font-size: 13px; line-height: 1.6; margin-bottom: 6px; }
+  .modal ol, .modal ul { margin-left: 18px; }
+  .modal .close-x {
+    position: absolute;
+    top: 12px; right: 16px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .modal code {
+    background: var(--bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .day { grid-template-columns: 60px 80px 1fr; }
+    .day .day-actions { display: none; }
+    .today .status { font-size: 22px; }
+    .week-cell { min-height: 100px; padding: 4px; font-size: 10px; }
+    .week-cell .wc-num { font-size: 14px; }
+    .month-cell { min-height: 48px; font-size: 9px; }
+    .month-cell .mc-num { font-size: 11px; }
+  }
+
+  /* ===== Day-detail side panel ===== */
+  .panel-backdrop {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  /* On desktop, the panel sits on the right and leaves the calendar visible.
+     Clicks on the calendar should swap the day, not close the panel.
+     So the backdrop is visual-only (no pointer-events) and clicking outside
+     the panel itself is handled by the page underneath. */
+  .panel-backdrop.show {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  /* On mobile (<=600px), the panel is full-screen so the backdrop should
+     intercept clicks (there's nothing visible to click underneath anyway). */
+  @media (max-width: 600px) {
+    .panel-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+  /* Day panel: bottom sheet on ALL screen sizes (m58 — user found the side panel
+     blocked too much of the calendar on both phone and laptop). */
+  .day-panel {
+    position: fixed;
+    top: 30vh;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100%;
+    background: var(--surface);
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.4);
+    z-index: 60;
+    transform: translateY(100%);
+    transition: transform 0.25s ease;
+    overflow-y: auto;
+    padding: 20px 20px 40px;
+  }
+  .day-panel.show { transform: translateY(0); }
+  /* Drag-handle visual affordance */
+  .day-panel::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    display: block;
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: -4px auto 12px;
+  }
+  /* On wider screens, constrain the sheet width and center it */
+  @media (min-width: 900px) {
+    .day-panel {
+      left: 50%;
+      right: auto;
+      transform: translate(-50%, 100%);
+      width: 600px;
+      max-width: 90vw;
+      border-radius: 16px 16px 0 0;
+    }
+    .day-panel.show { transform: translate(-50%, 0); }
+  }
+  .day-panel .panel-close {
+    position: absolute;
+    top: 12px; right: 16px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 4px 8px;
+    line-height: 1;
+  }
+  .day-panel .panel-close:hover { color: var(--text); }
+  .day-panel .panel-date-pill {
+    display: inline-block;
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .day-panel h3 {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-weight: 300;
+    font-size: 22px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+  .day-panel .panel-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .day-panel .panel-section {
+    margin-bottom: 18px;
+  }
+  .day-panel .panel-section-label {
+    font-family: 'Helvetica Neue', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-panel .panel-row {
+    padding: 8px 10px;
+    background: var(--bg);
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .day-panel .panel-row.conflict {
+    border-left: 3px solid var(--conflict);
+    background: rgba(255, 68, 68, 0.08);
+  }
+  .day-panel .panel-row.holiday {
+    border-left: 3px solid var(--alert);
+    background: rgba(255, 214, 68, 0.08);
+  }
+  .day-panel .panel-row.bday {
+    border-left: 3px solid var(--alert);
+    background: rgba(255, 214, 68, 0.06);
+  }
+  .day-panel .panel-row.fire {
+    border-left: 3px solid var(--fire);
+    background: rgba(255, 153, 51, 0.08);
+  }
+  .day-panel .panel-row-title {
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .day-panel .panel-row-meta {
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+  .day-panel .panel-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .day-panel .panel-actions button {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px;
+    font-size: 12px;
+  }
+  .day-panel .panel-empty {
+    color: var(--text-dim);
+    font-size: 12px;
+    font-style: italic;
+  }
+  .day-panel .panel-nav {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .day-panel .panel-nav button {
+    flex: 1;
+    padding: 8px;
+    font-size: 11px;
+  }
+  /* Make day rows / cells visually clickable */
+  .day, .week-cell, .month-cell:not(.out) {
+    cursor: pointer;
+  }
+  .month-cell.out { cursor: default; }
+
+  /* School feed cards */
+  .feed-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .feed-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-size: 14px !important;
+    color: var(--text) !important;
+    margin-bottom: 4px;
+  }
+  .feed-toggle-row .feed-name { font-weight: 500; }
+  .feed-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    margin-left: 24px;
+  }
+  .feed-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: 24px;
+  }
+  .feed-actions button {
+    font-size: 10px;
+    padding: 4px 10px;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;">
+  <div>
+    <h1>Hubbard Schedule</h1>
+    <p class="subtitle">Today is <span id="todayDate"></span></p>
+  </div>
+  <button id="infoBtn" class="info-icon" title="How to use this app">i</button>
+</div>
+
+<!-- TODAY PANEL -->
+<div id="todayPanel" class="today"></div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar">
+  <button id="syncBtn" class="primary">🔄 Sync Now</button>
+  <button id="exportBtn">📤 Export .ics</button>
+  <button id="ofwOpenBtn">🌐 Open OFW Export</button>
+  <button id="importBtn">📥 Import OFW File</button>
+  <button id="importSchoolBtn">🏫 Import School File</button>
+  <input type="file" id="importFile" accept=".ics" style="display:none;">
+  <input type="file" id="importSchoolFile" accept=".ics" style="display:none;">
+</div>
+<div id="syncIndicator" style="font-size:11px;color:var(--text-dim);margin-top:-12px;margin-bottom:6px;font-family:'Helvetica Neue',sans-serif;letter-spacing:0.5px;">(cloud sync off)</div>
+<div id="ofwFreshness" style="font-size:11px;color:var(--text-dim);margin-bottom:6px;font-family:'Helvetica Neue',sans-serif;letter-spacing:0.5px;"></div>
+<details style="margin-bottom:16px;">
+  <summary style="font-size:11px;color:var(--keith);cursor:pointer;text-transform:uppercase;letter-spacing:1px;font-family:'Helvetica Neue',sans-serif;">📋 OFW export steps (tap to expand)</summary>
+  <ol style="font-size:12px;color:var(--text-dim);margin-top:8px;padding-left:20px;line-height:1.7;">
+    <li>Tap <b>🌐 Open OFW Export</b> above. A new tab opens to ourfamilywizard.com.</li>
+    <li>Click the green <b>Log In</b> button (top right).</li>
+    <li>Enter your OFW username and password.</li>
+    <li>Once logged in, click <b>Calendar</b> in the main navigation.</li>
+    <li>Look for <b>Export Calendar</b> in the left sidebar or under a tools/options menu. (OFW occasionally rearranges this — if you can't find it, try the gear/settings icon on the calendar page.)</li>
+    <li>Pick a date range: today through ~6 months out works well.</li>
+    <li>Select format: <b>iCalendar (.ics)</b>.</li>
+    <li>Click <b>Export</b>. The file downloads to your usual downloads folder (or arrives via email, depending on OFW settings).</li>
+    <li>Come back to this tab. Tap <b>📥 Import OFW File</b> above. Pick the .ics file you just downloaded.</li>
+    <li>Confirm the import dialog. Events should appear in the calendar views.</li>
+  </ol>
+  <p style="font-size:11px;color:var(--text-dim);margin-top:8px;font-style:italic;">
+    Tip: After import, OFW events are NOT auto-flagged. Tap any day to open the day panel and check "I want/need to be available on this day" for days that matter. The flag applies to the whole day — you only set it once per day, no matter how many events are on it.
+  </p>
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+    <button id="clearOfwBtn" class="danger" style="font-size:11px;padding:6px 12px;">🗑 Clear all OFW events</button>
+    <p style="font-size:10px;color:var(--text-dim);margin-top:6px;font-style:italic;">
+      Nuclear option: wipes every event tagged as imported from OFW. Manually-added events stay. Use this when re-importing isn't fixing stale data — wipe, then re-import.
+    </p>
+  </div>
+</details>
+
+<!-- ALERTS -->
+<details id="alertsSection" open>
+  <summary id="alertsSummary" class="alerts-summary">⚠ Action Needed</summary>
+  <div id="alertsArea" class="alerts"></div>
+</details>
+
+<!-- VIEWS -->
+<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+  <span id="viewTitle">Next 14 Days</span>
+  <span class="view-toggle">
+    <button class="vt-btn active" data-view="list">List</button>
+    <button class="vt-btn" data-view="week">Week</button>
+    <button class="vt-btn" data-view="month">Month</button>
+  </span>
+</h2>
+<div id="viewNav" style="display:none;justify-content:space-between;align-items:center;margin-bottom:8px;">
+  <button id="viewPrev">‹ Prev</button>
+  <span id="viewLabel" style="font-family:'Helvetica Neue',sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);"></span>
+  <button id="viewNext">Next ›</button>
+</div>
+<div id="archiveIndicator" style="display:none;font-size:12px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px 12px;margin-bottom:8px;"></div>
+<div id="dayList" class="day-list"></div>
+<div id="weekView" style="display:none;"></div>
+<div id="monthView" style="display:none;"></div>
+
+<!-- ADD EVENT -->
+<h2>Add Event</h2>
+<div class="form-section">
+  <div class="form-row">
+    <div style="flex:2">
+      <label>What</label>
+      <input type="text" id="eventName" placeholder="e.g. Lily's spring concert">
+    </div>
+    <div>
+      <label>Date</label>
+      <input type="date" id="eventDate">
+    </div>
+    <div>
+      <label>Time</label>
+      <input type="time" id="eventTime" value="18:00">
+    </div>
+  </div>
+  <div class="toggle-row">
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+      <input type="checkbox" id="eventRequireDay"> Mark this day as "I want/need to be available"
+    </label>
+  </div>
+  <p style="font-size:11px;color:var(--text-dim);margin:4px 0 8px;">
+    The flag applies to the whole day, not just this event. You can also toggle it later by tapping the day in any view.
+  </p>
+  <button id="addEventBtn">Add Event</button>
+</div>
+
+<details>
+  <summary>All Events</summary>
+  <ul id="eventList" class="event-list"></ul>
+</details>
+
+<details data-section="settings">
+  <summary>Settings & Anchor</summary>
+  <div class="form-section">
+    <label>Fire shift anchor (last confirmed ON day 1)</label>
+    <input type="date" id="anchorDate">
+    <p style="font-size:12px;color:var(--text-dim);margin-top:4px;">
+      Currently anchored: ON day 1 = 5/14/2026. Custody pickup at 7 pm on OFF day 1.
+    </p>
+    <div style="margin-top:12px;">
+      <label>Vacation request lead time (days)</label>
+      <input type="number" id="leadTimeDays" value="60" min="1" max="180">
+      <p style="font-size:11px;color:var(--text-dim);margin-top:4px;">
+        This is the deadline window for formal <b>vacation requests</b> only. Inside this window, you can still get a <b>trade</b> at any time — trades have no fixed deadline. The app distinguishes both in alerts.
+      </p>
+    </div>
+    <div style="margin-top:16px;">
+      <label>Show events from the past <span id="retentionDaysLabel">90 days</span></label>
+      <input type="range" id="retentionDays" value="90" min="0" max="3650" step="30" style="width:100%;">
+      <p style="font-size:11px;color:var(--text-dim);margin-top:4px;">
+        Range: 0 (show all history) – 3650 (10 years). Events older than this are hidden from views but NOT deleted. Useful if you ever need them for court purposes.
+      </p>
+    </div>
+    <div style="margin-top:16px;">
+      <button id="purgeOldBtn" class="danger">Permanently delete events older than retention setting</button>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:4px;">
+        Different from hiding. This irreversibly removes the events from storage. Use export-to-ICS first if you want a backup.
+      </p>
+    </div>
+    <div style="margin-top:16px;">
+      <button id="resetBtn" class="danger">Reset all stored data</button>
+    </div>
+  </div>
+</details>
+
+<details>
+  <summary>Cloud Sync Settings</summary>
+  <div class="form-section">
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">
+      Configure once per device. The same Apps Script URL and Secret on both devices = synced data. See <code>GOOGLE_SCRIPT_SETUP.md</code> for how to deploy the script.
+    </p>
+    <div style="margin-bottom:12px;">
+      <label>Apps Script Web App URL</label>
+      <input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/AKf.../exec">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>Secret (16+ chars, same on every device)</label>
+      <input type="password" id="syncSecret" placeholder="paste your secret here">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>This device's name</label>
+      <input type="text" id="syncDeviceName" placeholder="e.g. Phone or Laptop">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="syncSaveBtn">Save</button>
+      <button id="syncTestBtn">Test Connection</button>
+      <button id="syncForcePullBtn">Force Pull (overwrite local)</button>
+      <button id="syncForcePushBtn">Force Push (overwrite cloud)</button>
+    </div>
+    <div id="syncStatus" style="font-size:12px;color:var(--text-dim);margin-top:12px;"></div>
+  </div>
+</details>
+
+<details>
+  <summary>School Calendars</summary>
+  <div class="form-section">
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">
+      Enable the calendars for the schools your daughters attend. The app fetches them through your Apps Script (browser security blocks direct fetch). No-school days are merged across enabled feeds and used for Spring/Fall/Winter Break holiday parent-time rules.
+    </p>
+    <div id="schoolFeedList"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button id="schoolRefreshAllBtn" class="primary">🔄 Refresh All Enabled</button>
+      <button id="schoolAddCustomBtn">+ Add Custom Feed</button>
+    </div>
+    <div id="schoolFeedStatus" style="font-size:12px;color:var(--text-dim);margin-top:12px;"></div>
+    <div id="schoolAddCustomForm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <label>Feed name (e.g. "Park City High School")</label>
+      <input type="text" id="customFeedName" placeholder="School name">
+      <label style="margin-top:8px;">Feed URL (.ics)</label>
+      <input type="url" id="customFeedUrl" placeholder="https://www.trumba.com/calendars/...">
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="customFeedSaveBtn">Add</button>
+        <button id="customFeedCancelBtn">Cancel</button>
+      </div>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:8px;">
+        Custom feeds must be from an allowed host (trumba.com, google.com calendars, outlook.com, etc.). Edit the allow-list in <code>hubbard_sync.gs</code> for other hosts.
+      </p>
+    </div>
+  </div>
+</details>
+
+<details>
+  <summary>Swap History</summary>
+  <ul id="swapList" class="event-list"></ul>
+</details>
+
+<details>
+  <summary>Time-Off Blocks (vacations, custody trades by week)</summary>
+  <div class="form-section">
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">
+      Use this for big chunks of time — Jamie's summer vacation block, your week with the girls in July, anything where a whole range of days is locked to one parent regardless of the regular rotation. <b>Holiday parent-time still controls</b> on any decreed holiday inside the range (legally required). To force a block to ALSO override a holiday, you can opt in below — the app will warn you and require explicit confirmation. Manual day swaps still take top priority.
+    </p>
+    <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:120px;">
+        <label>Parent</label>
+        <select id="blockParent">
+          <option value="Jamie">Jamie</option>
+          <option value="Keith">Keith</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:120px;">
+        <label>Start date</label>
+        <input type="date" id="blockStart">
+      </div>
+      <div style="flex:1;min-width:120px;">
+        <label>End date</label>
+        <input type="date" id="blockEnd">
+      </div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label>Note (optional, visible in list)</label>
+      <input type="text" id="blockNote" placeholder="e.g. Jamie's summer vacation week 1">
+    </div>
+    <div id="blockHolidayWarning" style="display:none;background:rgba(220,140,40,0.12);border:1px solid var(--alert);border-radius:4px;padding:10px;margin:10px 0;font-size:12px;color:var(--text);">
+      <!-- populated dynamically when conflicts detected -->
+    </div>
+    <button id="addBlockBtn">Add Time-Off Block</button>
+    <div id="blockError" style="font-size:11px;color:var(--conflict);margin-top:8px;"></div>
+  </div>
+  <ul id="vacationBlockList" class="event-list"></ul>
+</details>
+
+<details>
+  <summary>Days Owed Tracker</summary>
+  <div class="form-section">
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">
+      Tracks any swap that wasn't paired with an exchange day. Paired swaps cancel out and don't appear here.
+    </p>
+    <div id="daysOwedSummary" style="font-size:13px;padding:6px 0 10px;"></div>
+  </div>
+  <ul id="daysOwedList" class="event-list"></ul>
+</details>
+
+<p class="footer-note">
+  Anchor: 5/14/2026 = Fire ON day 1. Custody: Jamie has the girls during your fire ON days + OFF day 1 (until 7 pm pickup). Keith has them OFF day 1 (after 7 pm) through OFF day 4 (until 7 pm dropoff). Holiday parent-time from Decree ¶ 6(c) overrides regular custody. Some school-dependent holiday dates (Spring/Fall Break, Winter Break boundaries) are not yet verified against South Summit calendar.
+</p>
+
+<!-- DAY DETAIL PANEL -->
+<div id="panelBackdrop" class="panel-backdrop"></div>
+<aside id="dayPanel" class="day-panel" aria-hidden="true">
+  <button class="panel-close" id="panelClose" aria-label="Close">×</button>
+  <div id="panelContent"></div>
+</aside>
+
+<!-- INFO MODAL -->
+<div id="infoModal" class="modal-backdrop">
+  <div class="modal">
+    <button class="close-x" id="closeInfo">×</button>
+    <h3>How to Use This App</h3>
+
+    <h4>The Top Buttons</h4>
+    <ul>
+      <li><b>🔄 Sync Now</b> — Pushes/pulls state to/from cloud. Use after edits or to pick up changes from your other device.</li>
+      <li><b>📤 Export .ics</b> — Downloads a calendar file with your fire shifts, custody exchanges, holidays, events, and trade-deadline reminders. Import into Google Calendar or Apple Calendar.</li>
+      <li><b>🌐 Open OFW Export</b> — Opens OFW's calendar page in a new tab. Log in there, hit Export, download the .ics, come back, tap "Import OFW File."</li>
+      <li><b>📥 Import OFW File</b> — Drops in the .ics you just downloaded. Events are imported but NOT auto-flagged. Tap any day in the calendar and check the day-level "I want/need to be available" box to enable alerts for that day.</li>
+      <li><b>🏫 Import School File</b> — Manual file import for school calendars, if you ever need it. The recommended path is the auto-fetch via School Calendars settings (see below).</li>
+    </ul>
+
+    <h4>OFW workflow</h4>
+    <p>OFW doesn't have a public API and automating their login violates their ToS. The flow is intentionally semi-manual:</p>
+    <ol>
+      <li>Tap <b>🌐 Open OFW Export</b>. A new tab opens to OFW's calendar.</li>
+      <li>Log in if needed. Click Export. Pick a date range (suggest today + 6 months). Download the .ics.</li>
+      <li>Come back to this app. Tap <b>📥 Import OFW File</b>. Pick the file you just downloaded.</li>
+      <li>The freshness indicator under the buttons tracks how recently you imported. After 14 days it turns yellow; after 30 days it turns red.</li>
+    </ol>
+    <p style="font-size:11px;color:var(--text-dim);">OFW does NOT export the parenting schedule, only events. The app computes custody locally from your fire shift — that part is independent of OFW.</p>
+
+    <h4>School calendars (auto-fetch)</h4>
+    <p>Under <b>School Calendars</b> in settings, you'll see all 5 South Summit Trumba feeds pre-loaded. Enable the schools your daughters attend, tap <b>Refresh All Enabled</b>, and the app pulls their no-school days through your Apps Script (bypassing browser CORS). When Ziyah moves to high school or Lily moves up, toggle a different feed on — no other change needed.</p>
+    <p>Use <b>+ Add Custom Feed</b> for any other school's .ics URL (different district, after-school program, etc.). The Apps Script's allow-list controls which hosts can be fetched; edit it in <code>hubbard_sync.gs</code> if you need a new one.</p>
+    <p style="font-size:11px;color:var(--text-dim);">The <b>🏫 Import School File</b> button still works for one-off file imports if a feed is unavailable.</p>
+
+    <h4>Subscribe Google Calendar to This App's Output</h4>
+    <ol>
+      <li>Tap <b>📤 Export .ics</b> here. Save the file somewhere your computer can reach (Google Drive folder works).</li>
+      <li>Open <code>calendar.google.com</code> on a computer.</li>
+      <li>On the left, next to "Other calendars," click the <b>+</b>.</li>
+      <li>Choose <b>From URL</b> and paste the public Drive link to your .ics file. (If using upload instead: <b>Import</b>, pick the file. Note: import is one-time; URL subscribe auto-refreshes.)</li>
+      <li>Google Calendar checks for updates every 12–24 hours. Re-export from this app whenever you change anything.</li>
+    </ol>
+
+    <h4>Marking One-Off Custody Swaps</h4>
+    <p>In the List view, each day has a <b>Swap</b> button. Tap it to flip that day's parent. Tap <b>Undo</b> (same button, after swap) to revert. Swaps are listed under <b>Swap History</b> at the bottom and survive across syncs and exports.</p>
+
+    <h4>Trade vs. Vacation Alerts</h4>
+    <p>Mark a day as <b>"I want/need to be available"</b> by tapping it and checking the box. The app then watches that day:</p>
+    <ul>
+      <li>If the day is a <b>fire ON shift</b> and is <b>60+ days out</b> (the vacation lead time): the alert says <i>"Get trade or vacation"</i>. You have both options — a vacation request is formal but has a deadline; a trade has no fixed deadline. The alert tracks the vacation deadline because that's the one that can pass you by.</li>
+      <li>If the day is a fire ON shift and is <b>inside 60 days</b>: the alert says <i>"Need a trade"</i> only. Vacation requests aren't allowed that close, but trades still are.</li>
+      <li>If the day is OFF, no alert — no conflict.</li>
+    </ul>
+    <p>Adjust the 60-day lead time under <b>Settings &amp; Anchor</b>.</p>
+
+    <h4>Views</h4>
+    <ul>
+      <li><b>List</b> — Next 14 days as scrollable cards. Easiest for "what's coming up."</li>
+      <li><b>Week</b> — 7-day grid. Easiest for "this week at a glance." Use Prev/Next to navigate.</li>
+      <li><b>Month</b> — Full month grid. Each cell shows a color bar (red=Jamie, blue=Keith), fire icon if working, dots for events. Easiest for "is this conflict in two months a problem?"</li>
+    </ul>
+
+    <h4>Add to Home Screen (Phone)</h4>
+    <p>Open this file in Safari (iOS) or Chrome (Android). Tap the Share button → <b>Add to Home Screen</b>. Now it's a one-tap launcher.</p>
+
+    <h4>Cloud Sync (Phone ↔ Computer)</h4>
+    <p>Your data lives in your browser's local storage on each device. To sync between phone and computer, you deploy a small Google Apps Script (free, no credit card) and configure both devices to use it. See <code>GOOGLE_SCRIPT_SETUP.md</code> for step-by-step instructions. Once configured:</p>
+    <ul>
+      <li>Tapping <b>Sync Now</b> pushes or pulls as needed. If both devices changed since last sync, it asks which to keep.</li>
+      <li>Auto-push runs ~4 seconds after any local change (debounced).</li>
+      <li>The indicator under the sync bar shows "synced X min ago (device name)".</li>
+      <li>In <b>Cloud Sync Settings</b>, <b>Force Pull</b> and <b>Force Push</b> bypass conflict detection — use sparingly.</li>
+      <li>First sync after the app sits idle may take 2–5 seconds (Apps Script cold start).</li>
+    </ul>
+
+    <h4>Reset</h4>
+    <p>Under <b>Settings &amp; Anchor</b> there's a <b>Reset all stored data</b> button. Use it if things get weird. You'll lose imported events, swaps, and school data — but the app itself keeps working.</p>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CORE DATA MODEL
+// ============================================================
+
+const ANCHOR_KEY = 'hubbard_anchor';
+const EVENTS_KEY = 'hubbard_events';
+const SWAPS_KEY = 'hubbard_swaps';
+const LEADTIME_KEY = 'hubbard_leadtime';
+const SCHOOL_KEY = 'hubbard_school';
+const SYNC_KEY = 'hubbard_sync_config';
+const SYNC_STATE_KEY = 'hubbard_sync_state';
+const DEFAULT_ANCHOR = '2026-05-14'; // Fire ON day 1
+const DEFAULT_LEADTIME = 60;
+
+// Get/set stored state
+function getAnchor() {
+  return localStorage.getItem(ANCHOR_KEY) || DEFAULT_ANCHOR;
+}
+function setAnchor(d) { localStorage.setItem(ANCHOR_KEY, d); }
+
+function getEvents() {
+  try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]'); }
+  catch { return []; }
+}
+function setEvents(arr) { localStorage.setItem(EVENTS_KEY, JSON.stringify(arr)); }
+
+// Swap storage. Shape evolved (m48): was {iso: 'Keith'}, now {iso: {parent, note}}.
+// We read both shapes for backward-compat and write only the new shape.
+function getSwaps() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SWAPS_KEY) || '{}');
+    // Auto-migrate: detect old shape (value is a string) and convert
+    let migrated = false;
+    for (const iso of Object.keys(raw)) {
+      if (typeof raw[iso] === 'string') {
+        raw[iso] = { parent: raw[iso], note: '' };
+        migrated = true;
+      }
+    }
+    if (migrated) localStorage.setItem(SWAPS_KEY, JSON.stringify(raw));
+    return raw;
+  }
+  catch { return {}; }
+}
+function setSwaps(obj) { localStorage.setItem(SWAPS_KEY, JSON.stringify(obj)); }
+
+// Convenience: get parent for a swap iso (handles both shapes if migration hasn't run)
+function getSwapParent(iso) {
+  const swaps = getSwaps();
+  const s = swaps[iso];
+  if (!s) return null;
+  return typeof s === 'string' ? s : s.parent;
+}
+function getSwapNote(iso) {
+  const swaps = getSwaps();
+  const s = swaps[iso];
+  if (!s || typeof s === 'string') return '';
+  return s.note || '';
+}
+
+function getLeadTime() {
+  return parseInt(localStorage.getItem(LEADTIME_KEY) || DEFAULT_LEADTIME);
+}
+function setLeadTime(n) { localStorage.setItem(LEADTIME_KEY, String(n)); }
+
+// Retention setting: how far back to show events in the UI.
+// Does NOT delete events — just filters what's visible.
+// 0 = show all history (no filter). Otherwise N days back.
+const RETENTION_KEY = 'hubbard_retention_days';
+const DEFAULT_RETENTION = 90;
+
+// Vacation blocks (m48): full-range custody overrides. Stored as
+// [{id, parent: 'Jamie'|'Keith', start: 'YYYY-MM-DD', end: 'YYYY-MM-DD', note}].
+// Enforce EVERY day in [start, end] regardless of regular rotation.
+const VACATION_BLOCKS_KEY = 'hubbard_vacation_blocks';
+function getVacationBlocks() {
+  try { return JSON.parse(localStorage.getItem(VACATION_BLOCKS_KEY) || '[]'); }
+  catch { return []; }
+}
+function setVacationBlocks(arr) { localStorage.setItem(VACATION_BLOCKS_KEY, JSON.stringify(arr)); }
+// Find a block containing iso (or null). If multiple overlap, last one wins.
+// Legal precedence (m51): vacation blocks do NOT override decree holiday parent-time
+// by default. If a block has overrideHolidays:true, the user explicitly confirmed
+// at creation that they want the block to take precedence on holidays too.
+function vacationBlockFor(iso) {
+  const blocks = getVacationBlocks();
+  let match = null;
+  for (const b of blocks) {
+    if (iso >= b.start && iso <= b.end) match = b;
+  }
+  return match;
+}
+
+// Per-day "I want/need to be there" flag. Replaces the per-event requireMe
+// flag for the purpose of conflict detection. Stored as { 'YYYY-MM-DD': true }.
+const REQUIRE_DAYS_KEY = 'hubbard_require_days';
+function getRequireDays() {
+  try { return JSON.parse(localStorage.getItem(REQUIRE_DAYS_KEY) || '{}'); }
+  catch { return {}; }
+}
+function setRequireDays(obj) { localStorage.setItem(REQUIRE_DAYS_KEY, JSON.stringify(obj)); }
+function isDayRequired(iso) { return !!getRequireDays()[iso]; }
+function setDayRequired(iso, required) {
+  const d = getRequireDays();
+  if (required) d[iso] = true;
+  else delete d[iso];
+  setRequireDays(d);
+}
+
+// Fire-day overrides (m51). When you pick up a trade or swap a shift, override
+// the anchor-calculated fire status for a specific day. Stored as { 'YYYY-MM-DD': 'ON' | 'OFF' }.
+// fireStatus() checks this first and falls back to anchor calculation if absent.
+const FIRE_OVERRIDES_KEY = 'hubbard_fire_overrides';
+function getFireOverrides() {
+  try { return JSON.parse(localStorage.getItem(FIRE_OVERRIDES_KEY) || '{}'); }
+  catch { return {}; }
+}
+function setFireOverrides(obj) { localStorage.setItem(FIRE_OVERRIDES_KEY, JSON.stringify(obj)); }
+function getFireOverride(iso) {
+  const o = getFireOverrides();
+  return o[iso] || null;
+}
+function setFireOverride(iso, value) {
+  const o = getFireOverrides();
+  if (value === null || value === undefined) delete o[iso];
+  else o[iso] = value;
+  setFireOverrides(o);
+}
+function getRetentionDays() {
+  const v = localStorage.getItem(RETENTION_KEY);
+  if (v === null) return DEFAULT_RETENTION;
+  const n = parseInt(v);
+  return isNaN(n) ? DEFAULT_RETENTION : n;
+}
+function setRetentionDays(n) {
+  localStorage.setItem(RETENTION_KEY, String(n));
+}
+
+// Resolved alerts (m58). When user marks an alert resolved, store the iso here.
+// Auto-clears when fire override changes or when the underlying conflict goes away.
+const RESOLVED_ALERTS_KEY = 'hubbard_resolved_alerts';
+function getResolvedAlerts() {
+  try { return JSON.parse(localStorage.getItem(RESOLVED_ALERTS_KEY) || '{}'); }
+  catch { return {}; }
+}
+function setResolvedAlerts(obj) { localStorage.setItem(RESOLVED_ALERTS_KEY, JSON.stringify(obj)); }
+function isAlertResolved(iso) { return !!getResolvedAlerts()[iso]; }
+function markAlertResolved(iso) {
+  const r = getResolvedAlerts();
+  r[iso] = new Date().toISOString();
+  setResolvedAlerts(r);
+}
+function clearAlertResolved(iso) {
+  const r = getResolvedAlerts();
+  delete r[iso];
+  setResolvedAlerts(r);
+}
+
+// Return only events visible per retention setting.
+// Future events ALWAYS shown. Past events filtered if older than N days.
+function getEventsFiltered() {
+  const all = getEvents();
+  const days = getRetentionDays();
+  if (days === 0) return all; // 0 = show all
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const cutoff = new Date(today);
+  cutoff.setDate(cutoff.getDate() - days);
+  const cutoffIso = fmtISO(cutoff);
+  return all.filter(ev => ev.date >= cutoffIso);
+}
+
+// Count of hidden events (filtered out by retention setting).
+function getHiddenEventCount() {
+  return getEvents().length - getEventsFiltered().length;
+}
+
+// Permanently delete events older than N days. Separate from the filter.
+function deleteEventsOlderThan(days) {
+  const all = getEvents();
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const cutoff = new Date(today);
+  cutoff.setDate(cutoff.getDate() - days);
+  const cutoffIso = fmtISO(cutoff);
+  const kept = all.filter(ev => ev.date >= cutoffIso);
+  const removed = all.length - kept.length;
+  setEvents(kept);
+  return removed;
+}
+
+// School calendar: { feeds: [{id, name, url, enabled, ...}], noSchoolDays: ['2026-05-29', ...], events: [{date,name,...}] }
+function getSchool() {
+  try {
+    const raw = localStorage.getItem(SCHOOL_KEY);
+    if (!raw) return { feeds: getDefaultFeeds(), noSchoolDays: [], events: [] };
+    const parsed = JSON.parse(raw);
+    // Migrate old shape (no feeds array)
+    if (!parsed.feeds) parsed.feeds = getDefaultFeeds();
+    return parsed;
+  } catch {
+    return { feeds: getDefaultFeeds(), noSchoolDays: [], events: [] };
+  }
+}
+function setSchool(obj) { localStorage.setItem(SCHOOL_KEY, JSON.stringify(obj)); }
+
+// Preloaded list of South Summit School District Trumba feeds.
+// Discovered by scraping the calendar pages on each school subdomain (m22).
+function getDefaultFeeds() {
+  return [
+    { id: 'ssms',     name: 'South Summit Middle School',     url: 'https://www.trumba.com/calendars/south-summit-school-district-south-summit-middle-school.ics',     enabled: true,  lastFetched: null, lastError: null, eventCount: 0 },
+    { id: 'sshs',     name: 'South Summit High School',       url: 'https://www.trumba.com/calendars/south-summit-school-district-south-summit-high-school.ics',       enabled: false, lastFetched: null, lastError: null, eventCount: 0 },
+    { id: 'sses',     name: 'South Summit Elementary School', url: 'https://www.trumba.com/calendars/south-summit-school-district-south-summit-elementary-school.ics', enabled: false, lastFetched: null, lastError: null, eventCount: 0 },
+    { id: 'silver',   name: 'Silver Summit Schools',          url: 'https://www.trumba.com/calendars/south-summit-school-district-silver-summit-schools.ics',          enabled: false, lastFetched: null, lastError: null, eventCount: 0 },
+    { id: 'district', name: 'South Summit District (all)',    url: 'https://www.trumba.com/calendars/south-summit-school-district.ics',                                enabled: false, lastFetched: null, lastError: null, eventCount: 0 },
+  ];
+}
+
+// Detect break windows from no-school days: return list of {start, end, name}
+function getBreakWindows() {
+  const sch = getSchool();
+  const days = sch.noSchoolDays.slice().sort();
+  if (days.length === 0) return [];
+  const windows = [];
+  let start = days[0], prev = days[0];
+  for (let i = 1; i < days.length; i++) {
+    const cur = days[i];
+    const prevD = parseDate(prev);
+    const curD = parseDate(cur);
+    if (daysBetween(prevD, curD) <= 3) {
+      // contiguous-ish (allowing weekends in between)
+      prev = cur;
+    } else {
+      windows.push({ start, end: prev });
+      start = cur;
+      prev = cur;
+    }
+  }
+  windows.push({ start, end: prev });
+  return windows.filter(w => daysBetween(parseDate(w.start), parseDate(w.end)) >= 2);
+}
+
+// ============================================================
+// DATE HELPERS
+// ============================================================
+function parseDate(s) {
+  // 'YYYY-MM-DD' -> Date at local midnight
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function fmtISO(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+function fmtPretty(d) {
+  return d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+}
+function fmtPrettyLong(d) {
+  return d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+}
+function daysBetween(a, b) {
+  const ms = parseDate(fmtISO(b)) - parseDate(fmtISO(a));
+  return Math.round(ms / 86400000);
+}
+
+// ============================================================
+// FIRE + CUSTODY CYCLE
+// ============================================================
+// 6-day cycle, anchored at ANCHOR = ON day 1
+// Days 0,1 = ON (fire ON day 1, ON day 2)
+// Days 2,3,4,5 = OFF (OFF day 1..4)
+// Custody:
+//   Day 0 (ON1)  -> Jamie has kids (you're working)
+//   Day 1 (ON2)  -> Jamie has kids
+//   Day 2 (OFF1) -> Jamie until 7pm, then Keith picks up
+//   Day 3 (OFF2) -> Keith
+//   Day 4 (OFF3) -> Keith
+//   Day 5 (OFF4) -> Keith until 7pm, then back to Jamie
+
+function cyclePos(date) {
+  const anchor = parseDate(getAnchor());
+  const diff = daysBetween(anchor, date);
+  return ((diff % 6) + 6) % 6;
+}
+
+// Anchor-calculated fire status (no overrides). Used to display "what the cycle says".
+function calculatedFireStatus(date) {
+  const p = cyclePos(date);
+  if (p === 0) return { working: true,  label: 'On duty — Day 1' };
+  if (p === 1) return { working: true,  label: 'On duty — Day 2' };
+  if (p === 2) return { working: false, label: 'Off — Day 1' };
+  if (p === 3) return { working: false, label: 'Off — Day 2' };
+  if (p === 4) return { working: false, label: 'Off — Day 3' };
+  if (p === 5) return { working: false, label: 'Off — Day 4' };
+}
+
+// Effective fire status. Checks fire-day overrides first (m51), then falls back to anchor.
+function fireStatus(date) {
+  const iso = fmtISO(date);
+  const override = getFireOverride(iso);
+  if (override === 'ON') {
+    return { working: true, label: 'On duty (override)', overridden: true };
+  }
+  if (override === 'OFF') {
+    return { working: false, label: 'Off (override)', overridden: true };
+  }
+  return calculatedFireStatus(date);
+}
+
+// Returns custody status for the WHOLE day (whoever has them at noon),
+// noting transitions at 7pm.
+function regularCustody(date) {
+  const p = cyclePos(date);
+  // ON1, ON2, OFF1-before-7pm => Jamie
+  // OFF1-after-7pm, OFF2, OFF3, OFF4-before-7pm => Keith
+  // OFF4-after-7pm => Jamie
+  if (p === 0 || p === 1) return { parent: 'Jamie', transition: null };
+  if (p === 2) return { parent: 'Jamie', transition: 'Keith picks up at 7 pm' };
+  if (p === 3 || p === 4) return { parent: 'Keith', transition: null };
+  if (p === 5) return { parent: 'Keith', transition: 'Jamie picks up at 7 pm' };
+}
+
+// ============================================================
+// HOLIDAY PARENT-TIME (from Decree ¶ 6(c))
+// Returns {parent, name, controlling} for a given date, or null.
+// "controlling" means the holiday overrides regular custody.
+// School-break holidays use approximate ranges flagged with [VERIFY].
+// ============================================================
+
+function nthWeekday(year, month, dow, n) {
+  // month: 1-12, dow: 0=Sun..6=Sat, n: 1-5
+  const d = new Date(year, month-1, 1);
+  let offset = (dow - d.getDay() + 7) % 7;
+  d.setDate(1 + offset + (n-1)*7);
+  return d;
+}
+function lastWeekday(year, month, dow) {
+  const d = new Date(year, month, 0); // last day of month
+  while (d.getDay() !== dow) d.setDate(d.getDate() - 1);
+  return d;
+}
+
+function holidayForDate(date) {
+  const y = date.getFullYear();
+  const isEven = (y % 2 === 0);
+  // Decree assignments — { even, odd } -> "Jamie" or "Keith"
+  const who = (e, o) => isEven ? e : o;
+  const M = 'Jamie', K = 'Keith';
+
+  const iso = fmtISO(date);
+  const md = (m, d) => fmtISO(new Date(y, m-1, d));
+
+  // Fixed-date holidays
+  if (iso === md(7, 3) || iso === md(7, 4) || iso === md(7, 5)) {
+    // July 4th: 6 pm Jul 3 - 6 pm Jul 5
+    return { name: 'Independence Day', parent: who(M, K), controlling: true };
+  }
+  if (iso === md(7, 23) || iso === md(7, 24) || iso === md(7, 25)) {
+    return { name: 'Pioneer Day', parent: who(K, M), controlling: true };
+  }
+
+  // Mother's Day / Father's Day
+  const mom = fmtISO(nthWeekday(y, 5, 0, 2));
+  if (iso === mom) return { name: "Mother's Day", parent: 'Jamie', controlling: true };
+  const dad = fmtISO(nthWeekday(y, 6, 0, 3));
+  if (iso === dad) return { name: "Father's Day", parent: 'Keith', controlling: true };
+
+  // Federal Monday holidays — extend Fri-Tue 7pm
+  const mlk = nthWeekday(y, 1, 1, 3); // 3rd Mon Jan
+  if (date >= addDays(mlk, -3) && date <= addDays(mlk, 1)) {
+    return { name: 'MLK Day', parent: who(M, K), controlling: true };
+  }
+  const pres = nthWeekday(y, 2, 1, 3);
+  if (date >= addDays(pres, -3) && date <= addDays(pres, 1)) {
+    return { name: "President's Day", parent: who(K, M), controlling: true };
+  }
+  const mem = lastWeekday(y, 5, 1);
+  if (date >= addDays(mem, -3) && date <= addDays(mem, 1)) {
+    return { name: 'Memorial Day', parent: who(K, M), controlling: true };
+  }
+  const labor = nthWeekday(y, 9, 1, 1);
+  if (date >= addDays(labor, -3) && date <= addDays(labor, 1)) {
+    return { name: 'Labor Day', parent: who(M, K), controlling: true };
+  }
+  const columbus = nthWeekday(y, 10, 1, 2);
+  if (date.getTime() === addDays(columbus, -1).getTime() || date.getTime() === columbus.getTime()) {
+    return { name: 'Columbus Day', parent: who(K, M), controlling: true };
+  }
+
+  // Juneteenth: Jun 18 6pm - Jun 20 6pm (unless day before is Father's Day)
+  if (iso === md(6, 18) || iso === md(6, 19) || iso === md(6, 20)) {
+    return { name: 'Juneteenth', parent: who(K, M), controlling: true };
+  }
+  // Halloween Oct 31, school dismiss to 9pm
+  if (iso === md(10, 31)) {
+    return { name: 'Halloween', parent: who(K, M), controlling: true };
+  }
+  // Veterans Day Nov 10 6pm - Nov 11 7pm
+  if (iso === md(11, 10) || iso === md(11, 11)) {
+    return { name: 'Veterans Day', parent: who(M, K), controlling: true };
+  }
+  // Thanksgiving: Wed thru Sun (approximate)
+  const thx = nthWeekday(y, 11, 4, 4);
+  if (date >= addDays(thx, -1) && date <= addDays(thx, 3)) {
+    return { name: 'Thanksgiving', parent: who(K, M), controlling: true };
+  }
+  // Christmas / Winter Break — split at Dec 27 7pm
+  // Use imported school no-school-days when available, else fallback to ~Dec 19 - Jan 5
+  const winterWindow = findBreakWindow(date, 'winter');
+  if (winterWindow) {
+    const splitDate = new Date(winterWindow.year, 11, 27);
+    if (date < splitDate) {
+      return { name: 'Winter Break — 1st Half', parent: who(M, K), controlling: true };
+    } else if (date.getTime() === splitDate.getTime()) {
+      return { name: 'Winter Break — split day (Dec 27)', parent: who(M, K), controlling: true };
+    } else {
+      // 2nd half assignment uses the year the break STARTED in
+      const yr = winterWindow.year;
+      const yrEven = (yr % 2 === 0);
+      const who2 = (e, o) => yrEven ? e : o;
+      return { name: 'Winter Break — 2nd Half', parent: who2(K, M), controlling: true };
+    }
+  }
+
+  // Spring Break — from imported school data, else fallback Mar 30 - Apr 3
+  const springWindow = findBreakWindow(date, 'spring');
+  if (springWindow) {
+    return { name: 'Spring Break', parent: who(M, K), controlling: true };
+  }
+
+  // Fall Break — from imported school data, else fallback Oct 16-17
+  const fallWindow = findBreakWindow(date, 'fall');
+  if (fallWindow) {
+    return { name: 'Fall Break', parent: who(M, K), controlling: true };
+  }
+
+  return null;
+}
+
+// Determine if a date falls in a known break window.
+// type: 'spring' | 'fall' | 'winter'
+function findBreakWindow(date, type) {
+  const breaks = getBreakWindows();
+  // Filter by type-specific month range
+  const m = date.getMonth(); // 0-indexed
+  for (const w of breaks) {
+    const ws = parseDate(w.start);
+    const we = parseDate(w.end);
+    const wsM = ws.getMonth();
+    if (date < ws || date > we) continue;
+    if (type === 'winter' && (wsM === 11 || wsM === 0)) {
+      return { start: ws, end: we, year: wsM === 11 ? ws.getFullYear() : ws.getFullYear() - 1 };
+    }
+    if (type === 'spring' && (wsM === 2 || wsM === 3)) {
+      return { start: ws, end: we };
+    }
+    if (type === 'fall' && wsM === 9) {
+      return { start: ws, end: we };
+    }
+  }
+  // No break window found — use statewide fallback (only if no school data imported)
+  const sch = getSchool();
+  if (sch.noSchoolDays.length > 0) return null; // school data exists, trust it
+  const y = date.getFullYear();
+  if (type === 'winter') {
+    if ((m === 11 && date.getDate() >= 19) || (m === 0 && date.getDate() <= 5)) {
+      const yr = m === 11 ? y : y - 1;
+      return { start: new Date(yr, 11, 19), end: new Date(yr+1, 0, 5), year: yr, fallback: true };
+    }
+  }
+  if (type === 'spring') {
+    if ((m === 2 && date.getDate() >= 30) || (m === 3 && date.getDate() <= 3)) {
+      return { start: new Date(y, 2, 30), end: new Date(y, 3, 3), fallback: true };
+    }
+  }
+  if (type === 'fall') {
+    if (m === 9 && date.getDate() >= 16 && date.getDate() <= 17) {
+      return { start: new Date(y, 9, 16), end: new Date(y, 9, 17), fallback: true };
+    }
+  }
+  return null;
+}
+
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+// Birthday window per Decree paragraph 6(c) -- 3pm-9pm visit, does NOT override the day's parent.
+// Z.A. = July (2013), L.E. = May (2015). Decree does not specify exact day.
+// Editable below as needed when you confirm exact dates.
+const KIDS_BIRTHDAYS = [
+  { name: 'Ziyah', month: 7, day: 18 },   // 7/18/2013
+  { name: 'Lily',  month: 5, day: 26 },   // 5/26/2015
+];
+function birthdayWindowFor(date) {
+  // Decree: even years -> actual bday goes to "Father" (Keith), day before/after to "Mother" (Jamie).
+  // Odd years -> reversed.
+  const y = date.getFullYear();
+  const isEven = (y % 2 === 0);
+  for (const k of KIDS_BIRTHDAYS) {
+    if (date.getMonth() + 1 !== k.month) continue;
+    const dd = date.getDate();
+    if (dd === k.day) {
+      return { label: `${k.name}'s birthday`, parent: isEven ? 'Keith' : 'Jamie' };
+    }
+    if (dd === k.day - 1 || dd === k.day + 1) {
+      return { label: `${k.name}'s birthday (day before/after)`, parent: isEven ? 'Jamie' : 'Keith' };
+    }
+  }
+  return null;
+}
+
+// ============================================================
+// EFFECTIVE CUSTODY (combines regular + holiday + vacation block + swap)
+// Precedence (m51, legal: vacation blocks CANNOT override decree holiday parent-time):
+//   1. Manual day swap (most recent explicit edit)
+//   2. Holiday parent-time (per Decree ¶ 6(c))
+//   3. Vacation block (full range override; does NOT touch holidays inside the range)
+//   4. Regular 3-on/3-off rotation
+// ============================================================
+function effectiveCustody(date) {
+  const iso = fmtISO(date);
+  const swapParent = getSwapParent(iso);
+
+  // 1. Manual swap — top priority
+  if (swapParent) {
+    return {
+      parent: swapParent,
+      source: 'swap',
+      detail: 'manual swap'
+    };
+  }
+  // 2. Holiday — overrides everything except a manual swap AND a vacation block
+  //    that explicitly opted in to overrideHolidays.
+  const h = holidayForDate(date);
+  const blockForHolidayCheck = vacationBlockFor(iso);
+  if (h && h.controlling && !(blockForHolidayCheck && blockForHolidayCheck.overrideHolidays)) {
+    return {
+      parent: h.parent,
+      source: 'holiday',
+      detail: h.name
+    };
+  }
+  // 3. Vacation block — full range override (skips holidays unless explicitly opted in above)
+  if (blockForHolidayCheck) {
+    return {
+      parent: blockForHolidayCheck.parent,
+      source: 'vacation',
+      detail: blockForHolidayCheck.note ? `vacation block (${blockForHolidayCheck.note})` : 'vacation block'
+    };
+  }
+  // Regular cycle
+  const r = regularCustody(date);
+  return {
+    parent: r.parent,
+    source: 'regular',
+    detail: r.transition || 'regular schedule'
+  };
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+function renderToday() {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  document.getElementById('todayDate').textContent = fmtPrettyLong(today);
+
+  const panel = document.getElementById('todayPanel');
+  const fire = fireStatus(today);
+  const cust = effectiveCustody(today);
+
+  panel.className = 'today' + (cust.parent === 'Jamie' ? ' jamie-day' : '');
+
+  let statusText, detailText;
+  if (fire.working) {
+    statusText = `You're on duty — ${fire.label.replace('On duty — ', '')}`;
+    detailText = cust.parent === 'Keith'
+      ? `<span style="color:var(--conflict)">⚠ Custody says Keith — work conflict!</span>`
+      : `Girls are with Jamie. ${cust.detail}`;
+  } else {
+    statusText = cust.parent === 'Keith'
+      ? `You have the girls today`
+      : `Off duty — girls are with Jamie`;
+    detailText = `${fire.label}. ${cust.detail}`;
+  }
+
+  // Next exchange
+  let nextExchange = '';
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(today, i);
+    const r = regularCustody(d);
+    if (r.transition) {
+      nextExchange = `Next exchange: ${r.transition} on ${fmtPretty(d)}`;
+      break;
+    }
+  }
+
+  panel.innerHTML = `
+    <div class="date">Right now</div>
+    <div class="status">${statusText}</div>
+    <div class="detail">${detailText}</div>
+    ${nextExchange ? `<div class="next-exchange">${nextExchange}</div>` : ''}
+  `;
+}
+
+function renderDayList() {
+  const list = document.getElementById('dayList');
+  list.innerHTML = '';
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const events = getEventsFiltered();
+  const schoolEvents = getSchool().events || [];
+  const swaps = getSwaps();
+
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(today, i);
+    const iso = fmtISO(d);
+    const fire = fireStatus(d);
+    const cust = effectiveCustody(d);
+    const h = holidayForDate(d);
+    const dayEvents = events.filter(e => e.date === iso);
+    const daySchool = schoolEvents.filter(e => e.date === iso);
+
+    const isToday = (i === 0);
+    const isSwapped = !!swaps[iso];
+
+    let eventsHTML = '';
+    if (h && h.controlling) {
+      eventsHTML += `<div class="event-name" style="color:var(--alert)">🎉 ${h.name}</div>`;
+    }
+    // Birthday window banner (non-controlling — just informational)
+    const bday = birthdayWindowFor(d);
+    if (bday) {
+      eventsHTML += `<div style="color:var(--alert);font-size:12px">🎂 ${bday.label} window 3–9 pm (${bday.parent})</div>`;
+    }
+    for (const ev of dayEvents) {
+      const conflict = isDayRequired(iso) && fire.working;
+      eventsHTML += `<div class="${conflict ? 'conflict' : ''}">${conflict ? '⚠ ' : '• '}${ev.name} @ ${ev.time}</div>`;
+    }
+    // School events: muted, italic
+    for (const ev of daySchool.slice(0, 3)) {
+      eventsHTML += `<div style="color:var(--text-dim);font-style:italic;font-size:12px;">🏫 ${escapeHTML(ev.name)}</div>`;
+    }
+    if (daySchool.length > 3) {
+      eventsHTML += `<div style="color:var(--text-dim);font-size:11px;">+${daySchool.length - 3} more school events (tap to see)</div>`;
+    }
+    if (!eventsHTML) eventsHTML = '<span style="color:var(--text-dim)">—</span>';
+
+    const parentClass = cust.parent.toLowerCase();
+    const firePill = fire.working ? `<span class="pill fire">🔥 Fire</span>` : '';
+    const custPill = `<span class="pill ${parentClass}">${cust.parent}</span>`;
+
+    const dayEl = document.createElement('div');
+    dayEl.className = 'day' + (isToday ? ' today' : '') + (isSwapped ? ' swapped' : '');
+    dayEl.dataset.date = iso;
+    dayEl.innerHTML = `
+      <div class="day-date">
+        <span class="day-num">${d.getDate()}</span>
+        ${d.toLocaleDateString('en-US',{weekday:'short'})}
+      </div>
+      <div>${custPill}${firePill ? '<br>'+firePill : ''}</div>
+      <div class="day-events">${eventsHTML}</div>
+      <div class="day-actions">
+        <button class="swap-btn" data-date="${iso}" data-current="${cust.parent}">
+          ${isSwapped ? 'Undo' : 'Swap'}
+        </button>
+      </div>
+    `;
+    list.appendChild(dayEl);
+  }
+
+  // Wire swap buttons (stop propagation so they don't open the panel)
+  list.querySelectorAll('.swap-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const date = btn.dataset.date;
+      const swaps = getSwaps();
+      if (swaps[date]) {
+        delete swaps[date];
+      } else {
+        const cur = btn.dataset.current;
+        swaps[date] = (cur === 'Keith') ? 'Jamie' : 'Keith';
+      }
+      setSwaps(swaps);
+      rerender();
+    });
+  });
+
+  // Click anywhere else on the day row -> open detail panel
+  list.querySelectorAll('.day').forEach(row => {
+    row.addEventListener('click', () => openDayPanel(row.dataset.date));
+  });
+}
+
+function renderAlerts() {
+  const area = document.getElementById('alertsArea');
+  area.innerHTML = '';
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const leadTime = getLeadTime();
+  const events = getEvents();
+  const reqDays = getRequireDays();
+  const alerts = [];
+  const seenIsos = new Set(); // dedupe — don't double-list a day flagged AND on a holiday
+
+  // Helper to build the alert object for a conflict day
+  function buildAlert(iso, evDate, source) {
+    const dayEvents = events.filter(e => e.date === iso);
+    const daysUntilEvent = daysBetween(today, evDate);
+    const isVacationTerritory = daysUntilEvent >= leadTime;
+    const vacationDeadline = addDays(evDate, -leadTime);
+    const daysUntilDeadline = daysBetween(today, vacationDeadline);
+    const h = holidayForDate(evDate);
+    return {
+      iso, evDate, dayEvents, daysUntilEvent,
+      isVacationTerritory, vacationDeadline, daysUntilDeadline,
+      urgent: isVacationTerritory && daysUntilDeadline <= 14,
+      pastDeadline: isVacationTerritory && daysUntilDeadline < 0,
+      source, // 'flagged' | 'holiday'
+      holiday: (h && h.controlling) ? h : null
+    };
+  }
+
+  // (a) User-flagged days that fall on fire ON shifts
+  for (const iso of Object.keys(reqDays)) {
+    const evDate = parseDate(iso);
+    if (evDate < today) continue;
+    if (!fireStatus(evDate).working) continue;
+    alerts.push(buildAlert(iso, evDate, 'flagged'));
+    seenIsos.add(iso);
+  }
+
+  // (b) Automatic: decree-assigned holidays that land on Keith's fire ON shifts.
+  // Look ahead 90 days. Decree holidays are non-optional — treat them like flagged days.
+  // Only fires when the holiday assigns custody to Keith AND fire shows ON.
+  const lookaheadEnd = addDays(today, 90);
+  for (let d = new Date(today); d <= lookaheadEnd; d = addDays(d, 1)) {
+    const iso = fmtISO(d);
+    if (seenIsos.has(iso)) continue;
+    const h = holidayForDate(d);
+    if (!h || !h.controlling) continue;
+    if (h.parent !== 'Keith') continue; // only Keith's holidays matter for his work conflict
+    if (!fireStatus(d).working) continue;
+    alerts.push(buildAlert(iso, new Date(d), 'holiday'));
+    seenIsos.add(iso);
+  }
+
+  // Sort by event date ascending
+  alerts.sort((a, b) => a.evDate - b.evDate);
+
+  if (alerts.length === 0) {
+    area.innerHTML = '<div style="color:var(--text-dim);font-size:13px;padding:8px 0;">No upcoming conflicts.</div>';
+    updateAlertsSummary(0, 0);
+    return;
+  }
+
+  let activeCount = 0;
+  let resolvedCount = 0;
+
+  for (const a of alerts) {
+    const resolved = isAlertResolved(a.iso);
+    if (resolved) resolvedCount++; else activeCount++;
+
+    // Color by URGENCY OF ACTION
+    let badge, badgeClass;
+    let urgencyDays;
+    if (a.isVacationTerritory) {
+      urgencyDays = a.daysUntilDeadline;
+    } else {
+      urgencyDays = a.daysUntilEvent;
+    }
+    if (a.pastDeadline) {
+      badge = '⚠ past';
+      badgeClass = 'past';
+    } else if (urgencyDays === 0) {
+      badge = '🚨 today';
+      badgeClass = 'today';
+    } else if (urgencyDays <= 7) {
+      badge = `${a.daysUntilEvent}d`;
+      badgeClass = 'urgent';
+    } else if (urgencyDays <= 21) {
+      badge = `${a.daysUntilEvent}d`;
+      badgeClass = 'soon';
+    } else if (urgencyDays <= 45) {
+      badge = `${a.daysUntilEvent}d`;
+      badgeClass = 'okay';
+    } else {
+      badge = `${a.daysUntilEvent}d`;
+      badgeClass = 'far';
+    }
+
+    let what;
+    if (a.source === 'holiday') {
+      what = escapeHTML(a.holiday.name);
+    } else if (a.dayEvents.length === 1) {
+      what = escapeHTML(a.dayEvents[0].name);
+    } else if (a.dayEvents.length > 1) {
+      what = `${a.dayEvents.length} events`;
+    } else {
+      what = 'Flagged';
+    }
+
+    // Build the expandable details (shown on click)
+    let detailsLines = [];
+    detailsLines.push(`<b>${fmtPretty(a.evDate)}</b> · Fire ON · ${a.source === 'holiday' ? 'Your decreed holiday' : 'You flagged this day'}`);
+    if (a.isVacationTerritory) {
+      if (a.pastDeadline) {
+        detailsLines.push(`Vacation deadline was ${fmtPretty(a.vacationDeadline)} (${-a.daysUntilDeadline}d ago). Trade or swap still possible.`);
+      } else if (a.daysUntilDeadline === 0) {
+        detailsLines.push(`Submit vacation TODAY. Trade or swap also possible.`);
+      } else {
+        detailsLines.push(`Vacation due by ${fmtPretty(a.vacationDeadline)} (${a.daysUntilDeadline}d). Trade and swap have no deadline.`);
+      }
+    } else {
+      detailsLines.push(`Inside ${leadTime}-day vacation window. Trade or swap with Jamie — no fixed deadline.`);
+    }
+    if (a.dayEvents.length > 0) {
+      detailsLines.push(`Events: ${a.dayEvents.map(e => escapeHTML(e.name) + (e.time ? ` @ ${e.time}` : '')).join(' · ')}`);
+    }
+    const details = detailsLines.map(line => `<div class="alert-detail-line">${line}</div>`).join('');
+
+    const div = document.createElement('div');
+    div.className = 'alert-compact' + (a.urgent || a.pastDeadline ? ' urgent' : '') + (resolved ? ' resolved' : '');
+    div.dataset.iso = a.iso;
+    div.innerHTML = `
+      <div class="alert-row">
+        <div class="alert-main">
+          <span class="alert-date">${fmtPrettyShort(a.evDate)}</span>
+          <span class="alert-what">${what}${resolved ? ' · resolved' : ''}</span>
+        </div>
+        <div class="alert-badge ${badgeClass}">${badge}</div>
+      </div>
+      <div class="alert-details">
+        ${details}
+        <div class="alert-buttons">
+          <button class="alert-btn alert-open-day" data-iso="${a.iso}">Open this day</button>
+          <button class="alert-btn secondary alert-toggle-resolved" data-iso="${a.iso}">${resolved ? '↺ Reopen' : '✓ Mark resolved'}</button>
+        </div>
+      </div>
+    `;
+    div.querySelector('.alert-row').addEventListener('click', () => {
+      div.classList.toggle('expanded');
+    });
+    div.querySelector('.alert-open-day').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openDayPanel(a.iso);
+    });
+    div.querySelector('.alert-toggle-resolved').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (isAlertResolved(a.iso)) clearAlertResolved(a.iso);
+      else markAlertResolved(a.iso);
+      rerender();
+    });
+    area.appendChild(div);
+  }
+  updateAlertsSummary(activeCount, resolvedCount);
+}
+
+// Update the section header text with active/resolved counts
+function updateAlertsSummary(active, resolved) {
+  const sum = document.getElementById('alertsSummary');
+  if (!sum) return;
+  let label = '⚠ Action Needed';
+  let counts = '';
+  if (active === 0 && resolved === 0) {
+    counts = ' <span class="summary-count">all clear</span>';
+  } else if (active === 0) {
+    counts = ` <span class="summary-count">${resolved} resolved</span>`;
+  } else {
+    counts = ` <span class="summary-count">${active} active${resolved ? ` · ${resolved} resolved` : ''}</span>`;
+  }
+  sum.innerHTML = label + counts;
+}
+
+// Short pretty date — "Tue May 26" no year
+function fmtPrettyShort(d) {
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function renderEventList() {
+  const ul = document.getElementById('eventList');
+  ul.innerHTML = '';
+  const events = getEvents().slice().sort((a,b) => a.date.localeCompare(b.date));
+  if (events.length === 0) {
+    ul.innerHTML = '<li style="color:var(--text-dim)">No events yet.</li>';
+    return;
+  }
+  for (const ev of events) {
+    const li = document.createElement('li');
+    const dayFlag = isDayRequired(ev.date) ? ' • <b style="color:var(--alert);">day flagged</b>' : '';
+    li.innerHTML = `
+      <div class="event-info">
+        <div><b>${escapeHTML(ev.name)}</b> @ ${ev.time}</div>
+        <div class="event-date">${fmtPretty(parseDate(ev.date))}${ev.source === 'ofw' ? ' • from OFW' : ''}${dayFlag}</div>
+      </div>
+      <button class="event-delete" data-id="${ev.id}">Delete</button>
+    `;
+    ul.appendChild(li);
+  }
+  ul.querySelectorAll('.event-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      setEvents(getEvents().filter(e => e.id !== id));
+      rerender();
+    });
+  });
+}
+
+function renderSwapList() {
+  const ul = document.getElementById('swapList');
+  ul.innerHTML = '';
+  const swaps = getSwaps();
+  const entries = Object.entries(swaps).sort();
+  if (entries.length === 0) {
+    ul.innerHTML = '<li style="color:var(--text-dim)">No swaps recorded.</li>';
+    return;
+  }
+  // Determine which pairIds are complete (both halves present)
+  const pairCounts = {};
+  for (const [iso, val] of entries) {
+    if (typeof val !== 'object' || !val.pairId) continue;
+    pairCounts[val.pairId] = (pairCounts[val.pairId] || 0) + 1;
+  }
+  for (const [date, val] of entries) {
+    const isObj = typeof val === 'object';
+    const parent = isObj ? val.parent : val;
+    const note = isObj ? (val.note || '') : '';
+    const owed = isObj ? (val.owed !== false) : true;
+    const pairId = isObj ? (val.pairId || null) : null;
+    const isPaired = pairId && pairCounts[pairId] >= 2;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div class="event-info">
+        <div><b>${fmtPretty(parseDate(date))}</b>${isPaired ? ' <span style="color:var(--text-dim);font-size:10px;">PAIRED</span>' : ''}</div>
+        <div class="event-date">Manually set to: ${escapeHTML(parent)}</div>
+        ${note ? `<div style="font-size:11px;color:var(--text-dim);margin-top:2px;font-style:italic;">"${escapeHTML(note)}"</div>` : ''}
+        ${isPaired ? '<div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Paired swap — does not count toward owed balance.</div>' : `
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px;text-transform:none;letter-spacing:0;color:var(--text-dim);cursor:pointer;">
+            <input type="checkbox" class="swap-owed-toggle" data-date="${date}" ${owed ? 'checked' : ''}>
+            Add to owed balance
+          </label>
+        `}
+      </div>
+      <button class="event-delete" data-date="${date}">Undo</button>
+    `;
+    ul.appendChild(li);
+  }
+  ul.querySelectorAll('.swap-owed-toggle').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const swaps = getSwaps();
+      const v = swaps[cb.dataset.date];
+      if (typeof v !== 'object') {
+        // Migrate to object shape if legacy
+        swaps[cb.dataset.date] = { parent: v, note: '', owed: cb.checked };
+      } else {
+        v.owed = cb.checked;
+      }
+      setSwaps(swaps);
+      rerender();
+    });
+  });
+  ul.querySelectorAll('.event-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const swaps = getSwaps();
+      // If this swap is paired, also remove the pair
+      const v = swaps[btn.dataset.date];
+      if (typeof v === 'object' && v.pairId) {
+        for (const [otherIso, otherVal] of Object.entries(swaps)) {
+          if (otherIso !== btn.dataset.date && typeof otherVal === 'object' && otherVal.pairId === v.pairId) {
+            delete swaps[otherIso];
+            break;
+          }
+        }
+      }
+      delete swaps[btn.dataset.date];
+      setSwaps(swaps);
+      rerender();
+    });
+  });
+}
+
+function renderVacationBlockList() {
+  const ul = document.getElementById('vacationBlockList');
+  if (!ul) return;
+  ul.innerHTML = '';
+  const blocks = getVacationBlocks().slice().sort((a,b) => a.start.localeCompare(b.start));
+  if (blocks.length === 0) {
+    ul.innerHTML = '<li style="color:var(--text-dim)">No time-off blocks scheduled.</li>';
+    return;
+  }
+  const today = fmtISO(new Date());
+  for (const b of blocks) {
+    const isPast = b.end < today;
+    const isActive = b.start <= today && b.end >= today;
+    const li = document.createElement('li');
+    let statusLabel = '';
+    if (isActive) statusLabel = ' <span style="color:var(--alert);font-size:10px;">ACTIVE NOW</span>';
+    else if (isPast) statusLabel = ' <span style="color:var(--text-dim);font-size:10px;">(past)</span>';
+    li.innerHTML = `
+      <div class="event-info">
+        <div><b>${escapeHTML(b.parent)}'s time</b>${statusLabel}${b.overrideHolidays ? ' <span style="color:var(--conflict);font-size:10px;">⚠ HOLIDAY OVERRIDE</span>' : ''}</div>
+        <div class="event-date">${fmtPretty(parseDate(b.start))} – ${fmtPretty(parseDate(b.end))}</div>
+        ${b.note ? `<div style="font-size:11px;color:var(--text-dim);margin-top:2px;font-style:italic;">"${escapeHTML(b.note)}"</div>` : ''}
+      </div>
+      <button class="event-delete" data-id="${b.id}">Remove</button>
+    `;
+    ul.appendChild(li);
+  }
+  ul.querySelectorAll('.event-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm('Remove this time-off block? Days in that range will revert to the regular schedule.')) return;
+      const remaining = getVacationBlocks().filter(b => b.id !== btn.dataset.id);
+      setVacationBlocks(remaining);
+      rerender();
+    });
+  });
+}
+
+// Custody for a date as if there were no manual swap. Used by days-owed math
+// so that a swap which overrides a holiday is still counted as a real swap.
+// Goes through the same precedence as effectiveCustody but skips the swap step.
+function custodyWithoutSwap(date) {
+  const iso = fmtISO(date);
+  // 2. Holiday (unless block override)
+  const h = holidayForDate(date);
+  const block = vacationBlockFor(iso);
+  if (h && h.controlling && !(block && block.overrideHolidays)) {
+    return h.parent;
+  }
+  // 3. Vacation block
+  if (block) return block.parent;
+  // 4. Regular cycle
+  return regularCustody(date).parent;
+}
+
+// Days-owed tracker (m51). Walk all swaps; for each, compare to the regular custody
+// to determine who gained a day vs who gave one up. Paired swaps cancel out.
+// Returns { unpaired: [{iso, from, to, note, daysFromNow}], jamieOwesKeith: N, keithOwesJamie: N }.
+// Days-owed tracker (m55). Reads the explicit `owed: true` flag on each swap
+// rather than guessing from baseline math. Paired swaps cancel out and are not counted.
+// Migration: swaps without an explicit `owed` field (legacy data) default to owed=true.
+// Returns { unpaired: [{iso, to, note, daysFromNow}], jamieOwesKeith: N, keithOwesJamie: N }.
+function computeDaysOwed() {
+  const swaps = getSwaps();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const unpaired = [];
+  const pairedIds = new Set();
+
+  // Identify which pairIds have both halves present (a complete pair cancels out)
+  const pairCounts = {};
+  for (const [iso, val] of Object.entries(swaps)) {
+    if (typeof val !== 'object' || !val.pairId) continue;
+    pairCounts[val.pairId] = (pairCounts[val.pairId] || 0) + 1;
+  }
+  for (const [pairId, count] of Object.entries(pairCounts)) {
+    if (count >= 2) pairedIds.add(pairId);
+  }
+
+  let jamieOwesKeith = 0, keithOwesJamie = 0;
+
+  for (const [iso, val] of Object.entries(swaps)) {
+    const isObj = typeof val === 'object';
+    const swapParent = isObj ? val.parent : val;
+    const note = isObj ? (val.note || '') : '';
+    const pairId = isObj ? (val.pairId || null) : null;
+    // Migration: legacy swaps without an explicit `owed` field default to owed=true.
+    // (If it's a string-shape legacy swap, treat as owed.)
+    const owed = isObj ? (val.owed !== false) : true;
+
+    if (pairId && pairedIds.has(pairId)) continue; // paired — cancels out
+    if (!owed) continue; // user explicitly excluded this swap from the owed balance
+
+    // The beneficiary is whoever got the day (the swap's target parent).
+    // The other parent gave the day up.
+    const d = parseDate(iso);
+    const beneficiary = swapParent;
+    const giver = beneficiary === 'Keith' ? 'Jamie' : 'Keith';
+    const daysFromNow = daysBetween(today, d);
+    unpaired.push({ iso, from: giver, to: beneficiary, note, daysFromNow });
+
+    // The beneficiary received a day. To get even, the beneficiary must give a day back.
+    // So beneficiary owes giver.
+    if (beneficiary === 'Keith' && giver === 'Jamie') keithOwesJamie++;
+    else if (beneficiary === 'Jamie' && giver === 'Keith') jamieOwesKeith++;
+  }
+
+  return { unpaired: unpaired.sort((a,b) => a.iso.localeCompare(b.iso)), jamieOwesKeith, keithOwesJamie };
+}
+
+function renderDaysOwed() {
+  const ul = document.getElementById('daysOwedList');
+  const summaryEl = document.getElementById('daysOwedSummary');
+  if (!ul || !summaryEl) return;
+  const { unpaired, jamieOwesKeith, keithOwesJamie } = computeDaysOwed();
+
+  // Net summary
+  const net = jamieOwesKeith - keithOwesJamie;
+  if (net === 0 && jamieOwesKeith === 0) {
+    summaryEl.textContent = 'No unpaired swaps. Everyone is even.';
+    summaryEl.style.color = 'var(--text-dim)';
+  } else if (net > 0) {
+    summaryEl.innerHTML = `Net: <b>Jamie owes Keith ${net} day${net === 1 ? '' : 's'}</b> (Jamie→Keith: ${jamieOwesKeith}, Keith→Jamie: ${keithOwesJamie})`;
+    summaryEl.style.color = 'var(--keith)';
+  } else if (net < 0) {
+    summaryEl.innerHTML = `Net: <b>Keith owes Jamie ${-net} day${-net === 1 ? '' : 's'}</b> (Keith→Jamie: ${keithOwesJamie}, Jamie→Keith: ${jamieOwesKeith})`;
+    summaryEl.style.color = 'var(--jamie)';
+  } else {
+    summaryEl.innerHTML = `Even net (${jamieOwesKeith} each way), but still ${unpaired.length} unpaired swap${unpaired.length === 1 ? '' : 's'}.`;
+    summaryEl.style.color = 'var(--text-dim)';
+  }
+
+  ul.innerHTML = '';
+  if (unpaired.length === 0) {
+    ul.innerHTML = '<li style="color:var(--text-dim);font-size:12px;">No unpaired swaps to track.</li>';
+    return;
+  }
+  for (const u of unpaired) {
+    const li = document.createElement('li');
+    const whenLabel = u.daysFromNow < 0
+      ? `${-u.daysFromNow} day${-u.daysFromNow === 1 ? '' : 's'} ago`
+      : u.daysFromNow === 0
+      ? 'today'
+      : `${u.daysFromNow} day${u.daysFromNow === 1 ? '' : 's'} out`;
+    li.innerHTML = `
+      <div class="event-info">
+        <div><b>${fmtPretty(parseDate(u.iso))}</b> — ${u.from} → ${u.to} (${whenLabel})</div>
+        ${u.note ? `<div style="font-size:11px;color:var(--text-dim);font-style:italic;">"${escapeHTML(u.note)}"</div>` : ''}
+      </div>
+    `;
+    ul.appendChild(li);
+  }
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============================================================
+// .ics EXPORT
+// ============================================================
+function generateICS() {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Hubbard Schedule//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Hubbard Schedule',
+  ];
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const start = addDays(today, -30);
+  const end = addDays(today, 365);
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+
+  // Fire shifts
+  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
+    const fire = fireStatus(d);
+    if (fire.working) {
+      const dateStr = fmtICSDate(d);
+      const nextStr = fmtICSDate(addDays(d, 1));
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:fire-${fmtISO(d)}@hubbard`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${dateStr}`,
+        `DTEND;VALUE=DATE:${nextStr}`,
+        `SUMMARY:🔥 Fire — ${fire.label}`,
+        'END:VEVENT'
+      );
+    }
+  }
+  // Custody pickup events (7 pm transitions)
+  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
+    const r = regularCustody(d);
+    if (r.transition) {
+      const dt = fmtICSDateTime(d, 19, 0);
+      const dtEnd = fmtICSDateTime(d, 19, 15);
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:custody-${fmtISO(d)}@hubbard`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${dt}`,
+        `DTEND:${dtEnd}`,
+        `SUMMARY:Custody exchange — ${r.transition}`,
+        'END:VEVENT'
+      );
+    }
+  }
+  // Holiday parent-time
+  for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
+    const h = holidayForDate(d);
+    if (h && h.controlling) {
+      const dateStr = fmtICSDate(d);
+      const nextStr = fmtICSDate(addDays(d, 1));
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:hol-${fmtISO(d)}@hubbard`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${dateStr}`,
+        `DTEND;VALUE=DATE:${nextStr}`,
+        `SUMMARY:🎉 ${h.name} (${h.parent})`,
+        'END:VEVENT'
+      );
+    }
+  }
+  // User events
+  for (const ev of getEvents()) {
+    const d = parseDate(ev.date);
+    const [hh, mm] = ev.time.split(':').map(Number);
+    const dt = fmtICSDateTime(d, hh, mm);
+    const dtEnd = fmtICSDateTime(d, hh+1, mm);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:event-${ev.id}@hubbard`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${dt}`,
+      `DTEND:${dtEnd}`,
+      `SUMMARY:${escapeICS(ev.name)}`,
+      'END:VEVENT'
+    );
+  }
+  // Vacation deadline reminders (per-day, only when vacation lead time applies)
+  const leadTime = getLeadTime();
+  const reqDays = getRequireDays();
+  for (const iso of Object.keys(reqDays)) {
+    const evDate = parseDate(iso);
+    if (evDate < today) continue;
+    if (!fireStatus(evDate).working) continue;
+    const daysUntilEvent = daysBetween(today, evDate);
+    if (daysUntilEvent < leadTime) continue; // inside trade-only window, no fixed deadline
+    const deadline = addDays(evDate, -leadTime);
+    const dateStr = fmtICSDate(deadline);
+    const nextStr = fmtICSDate(addDays(deadline, 1));
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:vacation-${iso}@hubbard`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${dateStr}`,
+      `DTEND;VALUE=DATE:${nextStr}`,
+      `SUMMARY:🚨 Vacation request due (or trade) for ${fmtPretty(evDate)}`,
+      'END:VEVENT'
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+function fmtICSDate(d) {
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+}
+function fmtICSDateTime(d, h, m) {
+  return fmtICSDate(d) + 'T' + String(h).padStart(2,'0') + String(m).padStart(2,'0') + '00';
+}
+function escapeICS(s) {
+  return String(s).replace(/[\\;,]/g, c => '\\'+c).replace(/\n/g, '\\n');
+}
+
+// ============================================================
+// IMPORT .ics (shared raw parser)
+// ============================================================
+function parseICSRaw(text) {
+  const out = [];
+  const blocks = text.split(/BEGIN:VEVENT/);
+  for (let i = 1; i < blocks.length; i++) {
+    const block = blocks[i].split('END:VEVENT')[0];
+    // Capture the full property line including any parameters (e.g. TZID=...)
+    const get = (key) => {
+      const m = block.match(new RegExp('(?:^|\\r?\\n)' + key + '([^\\r\\n]*)'));
+      return m ? m[1] : null;
+    };
+    const summary = get('SUMMARY');
+    const dtstartFull = get('DTSTART');
+    const dtendFull = get('DTEND');
+    if (!summary || !dtstartFull) continue;
+    // dtstartFull is like ";TZID=America/Denver:20260620T090000" or ":20260620T180000Z" or ";VALUE=DATE:20260620"
+    const parsed = parseIcsDateTime(dtstartFull);
+    if (!parsed) continue;
+    let endParsed = null;
+    if (dtendFull) endParsed = parseIcsDateTime(dtendFull);
+    out.push({
+      summary: summary.replace(/^[:;][^:]*:/, '').replace(/^:/,'').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/g, ' ').trim(),
+      startDate: parsed.date,
+      startTime: parsed.time,
+      endDate: endParsed ? endParsed.date : parsed.date,
+      isAllDay: parsed.isAllDay
+    });
+  }
+  return out;
+}
+
+// Parse an ICS date/time property value, returning {date, time, isAllDay}.
+// Handles three forms:
+//   1. ";VALUE=DATE:20260620"               → all-day
+//   2. ":20260620T180000Z"                  → UTC, converted to local
+//   3. ";TZID=America/Denver:20260620T090000" → local time in that TZ — best-effort treated as device local
+//   4. ":20260620T090000"                   → floating, treated as device local
+function parseIcsDateTime(propValue) {
+  if (!propValue) return null;
+  // Strip leading parameters up to and including the colon
+  const colonIdx = propValue.indexOf(':');
+  if (colonIdx < 0) return null;
+  const params = propValue.slice(0, colonIdx);
+  const value = propValue.slice(colonIdx + 1).trim();
+  const isAllDay = /VALUE=DATE\b/i.test(params);
+
+  // Match: YYYYMMDD optionally followed by THHMMSS or THHMM, optionally followed by Z
+  const m = value.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);
+  if (!m) return null;
+  const [, year, month, day, hh, mm, ss, z] = m;
+
+  if (isAllDay || !hh) {
+    return {
+      date: `${year}-${month}-${day}`,
+      time: '12:00',
+      isAllDay: true
+    };
+  }
+
+  if (z) {
+    // UTC — convert to local time
+    const utcDate = new Date(Date.UTC(
+      parseInt(year), parseInt(month) - 1, parseInt(day),
+      parseInt(hh), parseInt(mm), parseInt(ss || '0')
+    ));
+    // Format as local date + HH:MM
+    const localY = utcDate.getFullYear();
+    const localM = String(utcDate.getMonth() + 1).padStart(2, '0');
+    const localD = String(utcDate.getDate()).padStart(2, '0');
+    const localH = String(utcDate.getHours()).padStart(2, '0');
+    const localMin = String(utcDate.getMinutes()).padStart(2, '0');
+    return {
+      date: `${localY}-${localM}-${localD}`,
+      time: `${localH}:${localMin}`,
+      isAllDay: false
+    };
+  }
+
+  // No Z: floating or TZID. We treat as the device's local time. TZID-tagged
+  // times in foreign zones won't be exactly right but at least won't be hours off.
+  return {
+    date: `${year}-${month}-${day}`,
+    time: `${hh}:${mm}`,
+    isAllDay: false
+  };
+}
+
+function parseICS(text) {
+  // OFW import → user events
+  return parseICSRaw(text).map(r => ({
+    id: 'ofw-' + Math.random().toString(36).slice(2,10),
+    name: r.summary,
+    date: r.startDate,
+    time: r.startTime,
+    requireMe: false, // changed: don't auto-flag, user decides
+    tradeNeeded: false,
+    source: 'ofw'
+  }));
+}
+
+function parseSchoolICS(text) {
+  // School import: identify no-school days + events.
+  // No-school heuristic: SUMMARY contains key keywords.
+  // EXCLUDE: "first day", "last day" — those are anchor days when school IS in session
+  // (e.g. "First Day of School", "Last Day of School/Term 4"). They're useful boundary
+  // markers but should NOT be treated as no-school days.
+  const raw = parseICSRaw(text);
+  const noSchool = new Set();
+  const evs = [];
+  const noSchoolRegex = /(no school|\bbreak\b|recess|holiday|vacation|closed|day off|teacher (work|dev|comp)|professional development|professional learning|PD day|institute|early release|early dismiss|comp day)/i;
+  // The "first day"/"last day" exclusion lives outside the regex so the keyword's
+  // semantics stay clear: if the SUMMARY mentions either, the event is treated
+  // as a school day, not a no-school day, regardless of other matching keywords.
+  const firstLastRegex = /(first day|last day)/i;
+
+  for (const r of raw) {
+    evs.push({
+      id: 'sch-' + Math.random().toString(36).slice(2,10),
+      name: r.summary,
+      date: r.startDate,
+      time: r.startTime,
+      source: 'school'
+    });
+    if (firstLastRegex.test(r.summary)) continue;  // skip First/Last Day matches
+    if (noSchoolRegex.test(r.summary) && r.isAllDay) {
+      // Expand multi-day events. iCal DTEND is exclusive for all-day events.
+      const sd = parseDate(r.startDate);
+      const ed = parseDate(r.endDate);
+      for (let d = new Date(sd); d <= ed; d = addDays(d, 1)) {
+        const iso = fmtISO(d);
+        if (iso === r.endDate && r.endDate !== r.startDate) continue;
+        noSchool.add(iso);
+      }
+    }
+  }
+  return { noSchoolDays: [...noSchool], events: evs };
+}
+
+// ============================================================
+// SCHOOL FEED MANAGEMENT
+// ============================================================
+// Fetch a single feed via the Apps Script proxy (bypasses CORS).
+// Returns the parsed school data.
+async function fetchFeed(feedUrl) {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) {
+    throw new Error('Cloud sync must be configured first — the app fetches school feeds through your Apps Script (browser CORS blocks direct fetch).');
+  }
+  const body = { action: 'fetch_school', secret: cfg.secret, url: feedUrl };
+  const res = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error('Fetch failed: HTTP ' + res.status);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return parseSchoolICS(json.text);
+}
+
+// Refresh ALL enabled feeds and merge their no-school days into a single set.
+// Updates each feed's lastFetched, lastError, eventCount in place.
+async function refreshAllFeeds() {
+  const school = getSchool();
+  const merged = new Set();
+  const allEvents = [];
+  let errors = 0;
+  let successes = 0;
+
+  for (const feed of school.feeds) {
+    if (!feed.enabled) continue;
+    try {
+      const parsed = await fetchFeed(feed.url);
+      for (const day of parsed.noSchoolDays) merged.add(day);
+      for (const ev of parsed.events) allEvents.push({...ev, feedId: feed.id, feedName: feed.name});
+      feed.lastFetched = new Date().toISOString();
+      feed.lastError = null;
+      feed.eventCount = parsed.events.length;
+      successes++;
+    } catch (e) {
+      feed.lastError = e.message;
+      feed.lastFetched = new Date().toISOString();
+      errors++;
+    }
+  }
+
+  school.noSchoolDays = [...merged].sort();
+  school.events = allEvents;
+  setSchool(school);
+
+  return { successes, errors, totalNoSchoolDays: merged.size, totalEvents: allEvents.length };
+}
+
+function renderSchoolFeedManager() {
+  const container = document.getElementById('schoolFeedList');
+  if (!container) return;
+  const school = getSchool();
+  container.innerHTML = '';
+  for (const feed of school.feeds) {
+    const div = document.createElement('div');
+    div.className = 'feed-card';
+    let status;
+    if (feed.lastError) {
+      status = `<span style="color:var(--conflict);">⚠ Error: ${escapeHTML(feed.lastError)}</span>`;
+    } else if (feed.lastFetched) {
+      const ago = Math.round((Date.now() - new Date(feed.lastFetched).getTime()) / 60000);
+      let agoText;
+      if (ago < 60) agoText = ago + ' min ago';
+      else if (ago < 1440) agoText = Math.round(ago / 60) + ' hr ago';
+      else agoText = Math.round(ago / 1440) + ' days ago';
+      status = `✓ ${feed.eventCount} events, fetched ${agoText}`;
+    } else {
+      status = '(never fetched)';
+    }
+    div.innerHTML = `
+      <label class="feed-toggle-row">
+        <input type="checkbox" class="feed-toggle" data-id="${feed.id}" ${feed.enabled ? 'checked' : ''}>
+        <span class="feed-name">${escapeHTML(feed.name)}</span>
+      </label>
+      <div class="feed-meta">${status}</div>
+      <div class="feed-actions">
+        <button class="feed-fetch" data-id="${feed.id}">Refresh</button>
+        ${feed.id.startsWith('custom-') ? `<button class="feed-remove danger" data-id="${feed.id}">Remove</button>` : ''}
+      </div>
+    `;
+    container.appendChild(div);
+  }
+  // Wire toggles
+  container.querySelectorAll('.feed-toggle').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const s = getSchool();
+      const f = s.feeds.find(x => x.id === cb.dataset.id);
+      if (f) f.enabled = cb.checked;
+      setSchool(s);
+      renderSchoolFeedManager();
+    });
+  });
+  container.querySelectorAll('.feed-fetch').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.textContent = '...';
+      btn.disabled = true;
+      const s = getSchool();
+      const f = s.feeds.find(x => x.id === btn.dataset.id);
+      if (!f) return;
+      try {
+        const parsed = await fetchFeed(f.url);
+        f.lastFetched = new Date().toISOString();
+        f.lastError = null;
+        f.eventCount = parsed.events.length;
+        // Refresh combined set
+        const merged = new Set();
+        const allEvents = [];
+        for (const feed of s.feeds) {
+          if (!feed.enabled) continue;
+          if (feed.id === f.id) {
+            for (const day of parsed.noSchoolDays) merged.add(day);
+            for (const ev of parsed.events) allEvents.push({...ev, feedId: feed.id, feedName: feed.name});
+          } else {
+            // Keep existing data for other feeds (don't re-fetch all on single refresh)
+          }
+        }
+        // Actually safer: just re-run full refresh
+        setSchool(s);
+        const result = await refreshAllFeeds();
+        renderSchoolFeedManager();
+        rerender();
+      } catch (e) {
+        f.lastError = e.message;
+        f.lastFetched = new Date().toISOString();
+        setSchool(s);
+        renderSchoolFeedManager();
+      }
+      btn.disabled = false;
+    });
+  });
+  container.querySelectorAll('.feed-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm('Remove this feed?')) return;
+      const s = getSchool();
+      s.feeds = s.feeds.filter(f => f.id !== btn.dataset.id);
+      setSchool(s);
+      renderSchoolFeedManager();
+    });
+  });
+}
+
+// ============================================================
+// VIEW MODE STATE
+// ============================================================
+let currentView = 'list';      // 'list' | 'week' | 'month'
+let viewOffset = 0;            // weeks or months relative to "now"
+
+function viewAnchorDate() {
+  // For week view: returns the Sunday of the displayed week.
+  // For month view: returns the first of the displayed month.
+  const t = new Date();
+  t.setHours(0,0,0,0);
+  if (currentView === 'week') {
+    const sunday = addDays(t, -t.getDay() + viewOffset * 7);
+    return sunday;
+  }
+  if (currentView === 'month') {
+    return new Date(t.getFullYear(), t.getMonth() + viewOffset, 1);
+  }
+  return t;
+}
+
+function renderWeekView() {
+  const container = document.getElementById('weekView');
+  container.innerHTML = '';
+  const start = viewAnchorDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const events = getEventsFiltered();
+  const schoolEvents = getSchool().events || [];
+
+  document.getElementById('viewLabel').textContent =
+    fmtPretty(start) + ' – ' + fmtPretty(addDays(start, 6));
+
+  const grid = document.createElement('div');
+  grid.className = 'week-grid';
+
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(start, i);
+    const iso = fmtISO(d);
+    const fire = fireStatus(d);
+    const cust = effectiveCustody(d);
+    const h = holidayForDate(d);
+    const bday = birthdayWindowFor(d);
+    const dayEvents = events.filter(e => e.date === iso);
+    const daySchool = schoolEvents.filter(e => e.date === iso);
+    const isToday = d.getTime() === today.getTime();
+
+    const cell = document.createElement('div');
+    cell.className = 'week-cell' + (isToday ? ' today' : '');
+    cell.dataset.date = iso;
+    cell.addEventListener('click', () => openDayPanel(iso));
+    let inner = `
+      <div class="wc-dow">${d.toLocaleDateString('en-US',{weekday:'short'})}</div>
+      <div class="wc-num">${d.getDate()}</div>
+      <div class="wc-parent ${cust.parent.toLowerCase()}">${cust.parent}</div>
+    `;
+    if (fire.working) inner += `<div class="wc-fire">🔥 ${fire.label.replace('On duty — ','')}</div>`;
+    if (h && h.controlling) inner += `<div class="wc-holiday">🎉 ${escapeHTML(h.name)}</div>`;
+    if (bday) inner += `<div class="wc-holiday">🎂 ${bday.label.split(' ')[0]}</div>`;
+    for (const ev of dayEvents) {
+      const conflict = isDayRequired(iso) && fire.working;
+      inner += `<div class="wc-event${conflict ? ' conflict' : ''}">${conflict ? '⚠ ' : ''}${escapeHTML(ev.name)}</div>`;
+    }
+    // School events: show as muted single-line items (max 2 visible, "+N more" if more)
+    if (daySchool.length > 0) {
+      const shown = daySchool.slice(0, 2);
+      for (const ev of shown) {
+        inner += `<div class="wc-event" style="color:var(--text-dim);font-style:italic;">🏫 ${escapeHTML(ev.name)}</div>`;
+      }
+      if (daySchool.length > 2) {
+        inner += `<div class="wc-event" style="color:var(--text-dim);">+${daySchool.length - 2} more school</div>`;
+      }
+    }
+    cell.innerHTML = inner;
+    grid.appendChild(cell);
+  }
+  container.appendChild(grid);
+}
+
+function renderMonthView() {
+  const container = document.getElementById('monthView');
+  container.innerHTML = '';
+  const monthStart = viewAnchorDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const events = getEventsFiltered();
+  const schoolEvents = getSchool().events || [];
+  const y = monthStart.getFullYear();
+  const m = monthStart.getMonth();
+
+  document.getElementById('viewLabel').textContent =
+    monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  // Grid starts on the Sunday on or before the 1st of the month
+  const firstDow = monthStart.getDay();
+  const gridStart = addDays(monthStart, -firstDow);
+
+  const grid = document.createElement('div');
+  grid.className = 'month-grid';
+
+  // Day-of-week headers
+  for (const dow of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']) {
+    const h = document.createElement('div');
+    h.className = 'month-head';
+    h.textContent = dow;
+    grid.appendChild(h);
+  }
+
+  // 42 cells = 6 weeks max
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(gridStart, i);
+    const iso = fmtISO(d);
+    const inMonth = (d.getMonth() === m);
+    const isToday = d.getTime() === today.getTime();
+    const fire = fireStatus(d);
+    const cust = effectiveCustody(d);
+    const h = holidayForDate(d);
+    const bday = birthdayWindowFor(d);
+    const dayEvents = events.filter(e => e.date === iso);
+    const daySchool = schoolEvents.filter(e => e.date === iso);
+
+    const cell = document.createElement('div');
+    cell.className = 'month-cell' + (inMonth ? '' : ' out') + (isToday ? ' today' : '');
+    if (inMonth) {
+      cell.dataset.date = iso;
+      cell.addEventListener('click', () => openDayPanel(iso));
+    }
+    const parentClass = cust.parent.toLowerCase();
+    let inner = `
+      <div class="mc-num">${d.getDate()}</div>
+      <div class="mc-bar ${parentClass}"></div>
+    `;
+    if (fire.working) inner += `<div class="mc-fire">🔥</div>`;
+    // Dots: holiday, then events, then school
+    let dots = '';
+    if (h && h.controlling) dots += `<span class="mc-dot holiday" title="${escapeHTML(h.name)}"></span>`;
+    if (bday) dots += `<span class="mc-dot holiday" title="${escapeHTML(bday.label)}"></span>`;
+    for (const ev of dayEvents.slice(0, 3)) {
+      const conflict = isDayRequired(iso) && fire.working;
+      dots += `<span class="mc-dot ${conflict ? 'conflict' : 'event'}" title="${escapeHTML(ev.name)}"></span>`;
+    }
+    // School event dots (muted)
+    for (const ev of daySchool.slice(0, 3)) {
+      dots += `<span class="mc-dot" style="background:var(--text-dim);" title="🏫 ${escapeHTML(ev.name)}"></span>`;
+    }
+    if (dots) inner += `<div>${dots}</div>`;
+    cell.innerHTML = inner;
+    grid.appendChild(cell);
+
+    // Don't render past month-end + trailing week
+    if (i >= 34 && d.getMonth() !== m && d.getDay() === 6) break;
+  }
+  container.appendChild(grid);
+}
+
+// ============================================================
+// DAY DETAIL PANEL
+// ============================================================
+let panelDate = null;  // ISO date string of the day currently in the panel
+
+function openDayPanel(isoDate) {
+  panelDate = isoDate;
+  renderDayPanel();
+  document.getElementById('panelBackdrop').classList.add('show');
+  const panel = document.getElementById('dayPanel');
+  panel.classList.add('show');
+  panel.setAttribute('aria-hidden', 'false');
+}
+
+function closeDayPanel() {
+  document.getElementById('panelBackdrop').classList.remove('show');
+  const panel = document.getElementById('dayPanel');
+  panel.classList.remove('show');
+  panel.setAttribute('aria-hidden', 'true');
+  panelDate = null;
+}
+
+function renderDayPanel() {
+  if (!panelDate) return;
+  const d = parseDate(panelDate);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const iso = panelDate;
+  const fire = fireStatus(d);
+  const cust = effectiveCustody(d);
+  const h = holidayForDate(d);
+  const bday = birthdayWindowFor(d);
+  const events = getEventsFiltered().filter(e => e.date === iso);
+  const schoolEvents = (getSchool().events || []).filter(e => e.date === iso);
+  const swaps = getSwaps();
+  const isSwapped = !!swaps[iso];
+  const isToday = d.getTime() === today.getTime();
+  const leadTime = getLeadTime();
+
+  // Custody pill
+  const parentClass = cust.parent.toLowerCase();
+  const custPill = `<span class="pill ${parentClass}">${cust.parent} has the girls</span>`;
+  const firePill = fire.working
+    ? `<span class="pill fire">🔥 On duty</span>`
+    : `<span class="pill" style="background:var(--surface-2);color:var(--text-dim);">Off duty</span>`;
+
+  // Custody source explanation
+  let custReason;
+  if (cust.source === 'swap') {
+    const note = getSwapNote(iso);
+    custReason = `Manual swap — was originally <b>${cust.parent === 'Keith' ? 'Jamie' : 'Keith'}</b>'s day under the regular schedule.`;
+    if (note) custReason += ` <span style="font-style:italic;color:var(--text-dim);">"${escapeHTML(note)}"</span>`;
+  } else if (cust.source === 'vacation') {
+    const block = vacationBlockFor(iso);
+    const blockStart = block ? fmtPretty(parseDate(block.start)) : '';
+    const blockEnd = block ? fmtPretty(parseDate(block.end)) : '';
+    custReason = `<b>Time-off block</b> assigning this whole range to <b>${cust.parent}</b> (${blockStart} – ${blockEnd}). Overrides regular rotation and holidays.`;
+    if (block && block.note) custReason += ` <span style="font-style:italic;color:var(--text-dim);">"${escapeHTML(block.note)}"</span>`;
+  } else if (cust.source === 'holiday') {
+    custReason = `Holiday parent-time controls today: <b>${escapeHTML(cust.detail)}</b>. (Per Decree ¶ 6(c).)`;
+  } else {
+    const p = cyclePos(d);
+    custReason = `Regular 3-on/3-off rotation. ${cust.detail}`;
+    if (p === 2) custReason += ' Keith picks up at 7 pm.';
+    if (p === 5) custReason += ' Jamie picks up at 7 pm.';
+  }
+
+  // Fire context — show both calculated and effective if overridden
+  const calcFire = calculatedFireStatus(d);
+  const fireOverride = getFireOverride(iso);
+  let fireDetail;
+  if (fire.working) {
+    fireDetail = `<b>${fire.label}.</b> Shift typically 8 am–8 am next day. Custody during ON days is normally with Jamie unless a holiday or swap applies.`;
+  } else {
+    fireDetail = `<b>${fire.label}.</b> Off duty today.`;
+  }
+  if (fireOverride) {
+    fireDetail += `<div style="margin-top:6px;color:var(--alert);font-size:11px;">Anchor cycle says: ${calcFire.label}. You overrode it to <b>${fireOverride}</b>.</div>`;
+  }
+
+  // Day-level "I want/need to be there" toggle (per-day, not per-event)
+  const dayRequired = isDayRequired(iso);
+  const conflict = dayRequired && fire.working;
+  const daysUntilEvent = daysBetween(today, d);
+  const isVacationTerritory = daysUntilEvent >= leadTime;
+  const vacationDeadline = addDays(d, -leadTime);
+  const daysUntilDeadline = daysBetween(today, vacationDeadline);
+
+  let dayLevelMsg = '';
+  if (conflict) {
+    if (isVacationTerritory) {
+      if (daysUntilDeadline < 0) {
+        dayLevelMsg = `<div style="color:var(--conflict);font-size:11px;margin-top:6px;">⚠ Vacation deadline passed (${fmtPretty(vacationDeadline)}). Trade still possible — ask around.</div>`;
+      } else if (daysUntilDeadline === 0) {
+        dayLevelMsg = `<div style="color:var(--conflict);font-size:11px;margin-top:6px;">🚨 Submit vacation request TODAY. Trade also possible.</div>`;
+      } else {
+        dayLevelMsg = `<div style="color:var(--alert);font-size:11px;margin-top:6px;">Get <b>trade or vacation</b>. Vacation request due by ${fmtPretty(vacationDeadline)} (${daysUntilDeadline} day${daysUntilDeadline===1?'':'s'} from today). Trade has no fixed deadline.</div>`;
+      }
+    } else {
+      dayLevelMsg = `<div style="color:var(--alert);font-size:11px;margin-top:6px;"><b>Need a trade.</b> Inside the ${leadTime}-day vacation window (${daysUntilEvent} day${daysUntilEvent===1?'':'s'} out) — ask around for a swap.</div>`;
+    }
+  }
+
+  const dayRequireHTML = fire.working
+    ? `<div class="panel-row${conflict ? ' conflict' : ''}" style="margin-bottom:12px;">
+         <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;font-weight:500;">
+           <input type="checkbox" id="panelDayRequired" ${dayRequired ? 'checked' : ''}>
+           I want/need to be available on this day
+         </label>
+         ${dayLevelMsg}
+       </div>`
+    : `<div class="panel-row" style="margin-bottom:12px;">
+         <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+           <input type="checkbox" id="panelDayRequired" ${dayRequired ? 'checked' : ''}>
+           I want/need to be available on this day
+         </label>
+         <div style="color:var(--text-dim);font-size:11px;margin-top:6px;">Off duty — no fire conflict on this day.</div>
+       </div>`;
+
+  // Events list (no per-event checkbox, just info + delete)
+  let eventsHTML;
+  if (events.length === 0) {
+    eventsHTML = '<div class="panel-empty">No events on this day.</div>';
+  } else {
+    eventsHTML = events.map(ev => {
+      return `
+        <div class="panel-row">
+          <div class="panel-row-title">${escapeHTML(ev.name)}</div>
+          <div class="panel-row-meta">@ ${ev.time}${ev.source === 'ofw' ? ' • from OFW' : ''}</div>
+          <div style="margin-top:6px;display:flex;justify-content:flex-end;">
+            <button class="panel-event-delete danger" data-id="${ev.id}" style="font-size:10px;padding:2px 8px;">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Holidays / birthdays
+  let holidayHTML = '';
+  if (h && h.controlling) {
+    holidayHTML += `
+      <div class="panel-row holiday">
+        <div class="panel-row-title">🎉 ${escapeHTML(h.name)}</div>
+        <div class="panel-row-meta">Holiday parent-time — assigned to <b>${h.parent}</b>.</div>
+      </div>
+    `;
+  }
+  if (bday) {
+    holidayHTML += `
+      <div class="panel-row bday">
+        <div class="panel-row-title">🎂 ${escapeHTML(bday.label)}</div>
+        <div class="panel-row-meta">3 pm – 9 pm window goes to <b>${bday.parent}</b>. Does NOT change the rest of the day's custody.</div>
+      </div>
+    `;
+  }
+  if (!holidayHTML) holidayHTML = '<div class="panel-empty">No holiday or birthday window today.</div>';
+
+  // Build the HTML
+  const html = `
+    <div class="panel-date-pill">${isToday ? 'TODAY' : d.toLocaleDateString('en-US',{weekday:'long'})}</div>
+    <h3>${d.toLocaleDateString('en-US',{month:'long', day:'numeric', year:'numeric'})}</h3>
+
+    <div class="panel-pills">${custPill}${firePill}</div>
+
+    <div class="panel-section">
+      <div class="panel-section-label">Custody</div>
+      <div class="panel-row">
+        <div class="panel-row-title">${cust.parent} has the girls today</div>
+        <div class="panel-row-meta">${custReason}</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-label">Fire Shift</div>
+      <div class="panel-row${fire.working ? ' fire' : ''}">
+        <div class="panel-row-title">${fire.working ? '🔥 ' : ''}${fire.label}</div>
+        <div class="panel-row-meta">${fireDetail}</div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text-dim);">Override (use for picked-up trades or known swaps):</div>
+        <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+            <input type="radio" name="firePanelOverride" value="" ${!fireOverride ? 'checked' : ''}>
+            Use cycle (${calcFire.label})
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+            <input type="radio" name="firePanelOverride" value="ON" ${fireOverride === 'ON' ? 'checked' : ''}>
+            Force ON
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:11px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+            <input type="radio" name="firePanelOverride" value="OFF" ${fireOverride === 'OFF' ? 'checked' : ''}>
+            Force OFF
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-label">Holiday / Birthday Rules</div>
+      ${holidayHTML}
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-label">Trade / Vacation</div>
+      ${dayRequireHTML}
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-label">Events (${events.length})</div>
+      ${eventsHTML}
+    </div>
+
+    ${schoolEvents.length > 0 ? `
+    <div class="panel-section">
+      <div class="panel-section-label">School Calendar (${schoolEvents.length})</div>
+      ${schoolEvents.map(ev => `
+        <div class="panel-row" style="border-left:3px solid var(--text-dim);">
+          <div class="panel-row-title" style="color:var(--text);">${escapeHTML(ev.name)}</div>
+          <div class="panel-row-meta">${ev.feedName ? 'from ' + escapeHTML(ev.feedName) : 'from school'}</div>
+        </div>
+      `).join('')}
+    </div>
+    ` : ''}
+
+    <div class="panel-actions">
+      <button id="panelSwapBtn">${isSwapped ? '↺ Undo Swap' : '⇄ Swap Custody'}</button>
+      <button id="panelAddEventBtn">+ Add Event This Day</button>
+    </div>
+
+    <div id="panelSwapForm" style="display:none;margin-top:12px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:4px;">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--keith);margin-bottom:8px;">Create Swap</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+        Currently <b>${cust.parent}</b> has the girls. Swap will assign this day to <b>${cust.parent === 'Keith' ? 'Jamie' : 'Keith'}</b>.
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);">Note (optional)</label>
+        <input type="text" id="panelSwapNote" placeholder="e.g. Jamie has swim camp" style="width:100%;margin-top:4px;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;">
+          <input type="checkbox" id="panelSwapOwed" checked>
+          <span>Add to owed balance — counts toward "days owed" tracker</span>
+        </label>
+        <div style="font-size:11px;color:var(--text-dim);margin-left:22px;margin-top:2px;">
+          Uncheck if this isn't a debt (e.g. just a one-off favor, mutual agreement with no need to repay).
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);">Pair with exchange day (optional)</label>
+        <input type="date" id="panelSwapPairDate" style="width:100%;margin-top:4px;">
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">
+          If you and Jamie agreed to a specific exchange day, picking it here creates both swaps together. Paired swaps don't count toward owed balance even if checked above (they cancel out by design).
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="panelSwapSave" class="primary">Save Swap</button>
+        <button id="panelSwapCancel">Cancel</button>
+      </div>
+      <div id="panelSwapError" style="font-size:11px;color:var(--conflict);margin-top:8px;"></div>
+    </div>
+
+    <div class="panel-nav">
+      <button id="panelPrevDay">‹ Previous Day</button>
+      <button id="panelNextDay">Next Day ›</button>
+    </div>
+  `;
+
+  document.getElementById('panelContent').innerHTML = html;
+
+  // Wire panel buttons — swap toggle: opens inline form for new swaps, immediate undo for existing
+  document.getElementById('panelSwapBtn').addEventListener('click', () => {
+    const swaps = getSwaps();
+    if (swaps[iso]) {
+      // Undoing — also offer to unpair the matched day if there is one
+      const existing = swaps[iso];
+      const pairId = (typeof existing === 'object') ? existing.pairId : null;
+      let pairedDate = null;
+      if (pairId) {
+        for (const [otherIso, val] of Object.entries(swaps)) {
+          if (otherIso !== iso && typeof val === 'object' && val.pairId === pairId) {
+            pairedDate = otherIso;
+            break;
+          }
+        }
+      }
+      const message = pairedDate
+        ? `Undo this swap?\n\nThis swap is paired with ${fmtPretty(parseDate(pairedDate))}. Undoing this one will also remove the paired swap.`
+        : 'Undo this swap?';
+      if (!confirm(message)) return;
+      delete swaps[iso];
+      if (pairedDate) delete swaps[pairedDate];
+      setSwaps(swaps);
+      renderDayPanel();
+      rerender();
+    } else {
+      // Open the inline swap form
+      const form = document.getElementById('panelSwapForm');
+      if (form) form.style.display = 'block';
+    }
+  });
+
+  // Cancel button — hide form
+  const cancelBtn = document.getElementById('panelSwapCancel');
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      document.getElementById('panelSwapForm').style.display = 'none';
+      document.getElementById('panelSwapNote').value = '';
+      document.getElementById('panelSwapPairDate').value = '';
+      document.getElementById('panelSwapOwed').checked = true;
+      document.getElementById('panelSwapError').textContent = '';
+    });
+  }
+
+  // Save button — actually create the swap
+  const saveBtn = document.getElementById('panelSwapSave');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const errorEl = document.getElementById('panelSwapError');
+      errorEl.textContent = '';
+      const swaps = getSwaps();
+      const newParent = (cust.parent === 'Keith') ? 'Jamie' : 'Keith';
+      const otherParent = newParent === 'Keith' ? 'Jamie' : 'Keith';
+      const note = document.getElementById('panelSwapNote').value.trim();
+      const owed = document.getElementById('panelSwapOwed').checked;
+      const pairedIso = document.getElementById('panelSwapPairDate').value.trim();
+
+      if (pairedIso !== '') {
+        // Validate paired date
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(pairedIso)) {
+          errorEl.textContent = 'Pair date must be YYYY-MM-DD format.';
+          return;
+        }
+        const pairedD = parseDate(pairedIso);
+        if (isNaN(pairedD.getTime())) {
+          errorEl.textContent = 'Pair date is not a valid date.';
+          return;
+        }
+        if (pairedIso === iso) {
+          errorEl.textContent = 'Pair date must be different from this day.';
+          return;
+        }
+        if (swaps[pairedIso]) {
+          errorEl.textContent = `A swap already exists on ${fmtPretty(pairedD)}. Remove that one first, or pick a different pair date.`;
+          return;
+        }
+        // Create both swaps with shared pairId; paired swaps don't count toward owed
+        const pairId = 'pair-' + Math.random().toString(36).slice(2, 10);
+        swaps[iso] = { parent: newParent, note, pairId, owed: false };
+        swaps[pairedIso] = {
+          parent: otherParent,
+          note: note + (note ? ' ' : '') + '(exchange day)',
+          pairId,
+          owed: false
+        };
+      } else {
+        // Single swap — honor the user's owed flag
+        swaps[iso] = { parent: newParent, note, owed };
+      }
+      setSwaps(swaps);
+      document.getElementById('panelSwapForm').style.display = 'none';
+      document.getElementById('panelSwapNote').value = '';
+      document.getElementById('panelSwapPairDate').value = '';
+      document.getElementById('panelSwapOwed').checked = true;
+      renderDayPanel();
+      rerender();
+    });
+  }
+  document.getElementById('panelAddEventBtn').addEventListener('click', () => {
+    document.getElementById('eventDate').value = iso;
+    document.getElementById('eventName').focus();
+    closeDayPanel();
+    document.getElementById('eventName').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  document.getElementById('panelPrevDay').addEventListener('click', () => {
+    panelDate = fmtISO(addDays(d, -1));
+    renderDayPanel();
+  });
+  document.getElementById('panelNextDay').addEventListener('click', () => {
+    panelDate = fmtISO(addDays(d, 1));
+    renderDayPanel();
+  });
+
+  // Day-level toggle for "I want/need to be available"
+  const dayReqEl = document.getElementById('panelDayRequired');
+  if (dayReqEl) {
+    dayReqEl.addEventListener('change', () => {
+      setDayRequired(iso, dayReqEl.checked);
+      renderDayPanel();
+      rerender();
+    });
+  }
+  // Fire-day override radios
+  document.querySelectorAll('input[name="firePanelOverride"]').forEach(r => {
+    r.addEventListener('change', () => {
+      if (r.checked) {
+        setFireOverride(iso, r.value || null);
+        renderDayPanel();
+        rerender();
+      }
+    });
+  });
+  // Inline event deletion
+  document.querySelectorAll('.panel-event-delete').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const all = getEvents();
+      const ev = all.find(e => e.id === btn.dataset.id);
+      if (!ev) return;
+      if (!confirm(`Delete "${ev.name}"?`)) return;
+      setEvents(all.filter(e => e.id !== btn.dataset.id));
+      renderDayPanel();
+      rerender();
+    });
+  });
+}
+
+// Close handlers
+document.getElementById('panelClose').addEventListener('click', closeDayPanel);
+document.getElementById('panelBackdrop').addEventListener('click', closeDayPanel);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('dayPanel').classList.contains('show')) closeDayPanel();
+    if (document.getElementById('infoModal').classList.contains('show')) {
+      document.getElementById('infoModal').classList.remove('show');
+    }
+  }
+});
+
+// ============================================================
+// CLOUD SYNC
+// ============================================================
+function getSyncConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(SYNC_KEY) || 'null')
+      || { url: '', secret: '', deviceName: '' };
+  } catch {
+    return { url: '', secret: '', deviceName: '' };
+  }
+}
+function setSyncConfig(cfg) {
+  localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+}
+function getSyncState() {
+  try { return JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function setSyncState(s) {
+  localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(s));
+}
+function getDeviceId() {
+  let id = localStorage.getItem('hubbard_device_id');
+  if (!id) {
+    id = 'dev-' + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem('hubbard_device_id', id);
+  }
+  return id;
+}
+
+// Collect the entire local app state into one object.
+function collectLocalState() {
+  return {
+    schemaVersion: 5,
+    anchor: getAnchor(),
+    events: getEvents(),
+    swaps: getSwaps(),
+    leadTime: getLeadTime(),
+    school: getSchool(),
+    requireDays: getRequireDays(),
+    vacationBlocks: getVacationBlocks(),
+    fireOverrides: getFireOverrides(),
+    resolvedAlerts: getResolvedAlerts(),
+  };
+}
+
+// Write a state object into localStorage.
+function applyRemoteState(state) {
+  if (!state || typeof state !== 'object') return;
+  if (state.anchor) localStorage.setItem(ANCHOR_KEY, state.anchor);
+  if (Array.isArray(state.events)) localStorage.setItem(EVENTS_KEY, JSON.stringify(state.events));
+  if (state.swaps && typeof state.swaps === 'object')
+    localStorage.setItem(SWAPS_KEY, JSON.stringify(state.swaps));
+  if (typeof state.leadTime === 'number')
+    localStorage.setItem(LEADTIME_KEY, String(state.leadTime));
+  if (state.school && typeof state.school === 'object')
+    localStorage.setItem(SCHOOL_KEY, JSON.stringify(state.school));
+  if (state.requireDays && typeof state.requireDays === 'object')
+    localStorage.setItem(REQUIRE_DAYS_KEY, JSON.stringify(state.requireDays));
+  if (Array.isArray(state.vacationBlocks))
+    localStorage.setItem(VACATION_BLOCKS_KEY, JSON.stringify(state.vacationBlocks));
+  if (state.fireOverrides && typeof state.fireOverrides === 'object')
+    localStorage.setItem(FIRE_OVERRIDES_KEY, JSON.stringify(state.fireOverrides));
+  if (state.resolvedAlerts && typeof state.resolvedAlerts === 'object')
+    localStorage.setItem(RESOLVED_ALERTS_KEY, JSON.stringify(state.resolvedAlerts));
+}
+
+// Hash a state object to detect "did anything change?"
+async function hashState(state) {
+  const text = JSON.stringify(state);
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,'0')).join('').slice(0, 16);
+}
+
+// Push local state to the worker. Returns the server's record.
+async function syncPush() {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) throw new Error('Cloud sync not configured.');
+  const state = collectLocalState();
+  const body = {
+    action: 'push',
+    secret: cfg.secret,
+    state,
+    deviceId: getDeviceId(),
+    deviceName: cfg.deviceName || 'unnamed device',
+    clientTime: new Date().toISOString(),
+  };
+  // Use text/plain to avoid CORS preflight on Apps Script.
+  // The server reads the raw POST body regardless of Content-Type.
+  const res = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error('Push failed: HTTP ' + res.status);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return json;
+}
+
+// Pull state from the Apps Script web app.
+async function syncPull() {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) throw new Error('Cloud sync not configured.');
+  const body = {
+    action: 'pull',
+    secret: cfg.secret,
+  };
+  const res = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error('Pull failed: HTTP ' + res.status);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return json;
+}
+
+// Main sync routine. Smart enough to handle:
+//   - first time on this device (cloud empty -> push)
+//   - cloud newer than local last-known -> pull (with confirm if local has unpushed changes)
+//   - local has changes -> push
+async function syncNow() {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) {
+    return { status: 'unconfigured', message: 'Cloud sync not set up. Tap ⓘ icon → Cloud Sync Settings.' };
+  }
+
+  const localState = collectLocalState();
+  const localHash = await hashState(localState);
+  const syncState = getSyncState();
+
+  let remote;
+  try {
+    remote = await syncPull();
+  } catch (e) {
+    return { status: 'error', message: 'Pull error: ' + e.message };
+  }
+
+  // Case 1: cloud is empty -> push local
+  if (!remote.exists) {
+    try {
+      const result = await syncPush();
+      setSyncState({
+        lastPushHash: localHash,
+        lastSyncTime: result.serverTime,
+        lastSyncDirection: 'push',
+        lastDeviceName: cfg.deviceName,
+      });
+      return { status: 'pushed', message: 'First sync — uploaded local state to cloud.' };
+    } catch (e) {
+      return { status: 'error', message: 'Push error: ' + e.message };
+    }
+  }
+
+  // Cloud has data. Compare.
+  const remoteHash = await hashState(remote.state);
+
+  // Case 2: cloud === local -> nothing to do
+  if (remoteHash === localHash) {
+    setSyncState({
+      lastPushHash: localHash,
+      lastSyncTime: remote.serverTime,
+      lastSyncDirection: 'in-sync',
+      lastDeviceName: remote.deviceName,
+    });
+    return {
+      status: 'in-sync',
+      message: 'Already in sync. Cloud copy from ' + remote.deviceName + ' at ' + new Date(remote.serverTime).toLocaleString(),
+    };
+  }
+
+  // Case 3: local was just pushed (matches lastPushHash) but cloud differs ->
+  //         someone else pushed since. Pull.
+  if (syncState.lastPushHash === localHash) {
+    applyRemoteState(remote.state);
+    setSyncState({
+      lastPushHash: remoteHash,
+      lastSyncTime: remote.serverTime,
+      lastSyncDirection: 'pull',
+      lastDeviceName: remote.deviceName,
+    });
+    return {
+      status: 'pulled',
+      message: 'Pulled from ' + remote.deviceName + ' (' + new Date(remote.serverTime).toLocaleString() + ').',
+    };
+  }
+
+  // Case 4: local has changes since last push, AND cloud has changes too -> CONFLICT.
+  // Default: ask user.
+  const remoteTime = new Date(remote.serverTime).toLocaleString();
+  const choice = confirm(
+    'Both this device and the cloud have changes since your last sync.\n\n' +
+    'Cloud was last updated by ' + remote.deviceName + ' on ' + remoteTime + '.\n' +
+    'This device has unpushed local changes.\n\n' +
+    'OK = use THIS DEVICE\'s changes (overwrite cloud)\n' +
+    'Cancel = use CLOUD\'s changes (overwrite local)'
+  );
+
+  if (choice) {
+    try {
+      const result = await syncPush();
+      setSyncState({
+        lastPushHash: localHash,
+        lastSyncTime: result.serverTime,
+        lastSyncDirection: 'push-resolved',
+        lastDeviceName: cfg.deviceName,
+      });
+      return { status: 'pushed', message: 'Pushed local changes (overwrote cloud).' };
+    } catch (e) {
+      return { status: 'error', message: 'Push error: ' + e.message };
+    }
+  } else {
+    applyRemoteState(remote.state);
+    setSyncState({
+      lastPushHash: remoteHash,
+      lastSyncTime: remote.serverTime,
+      lastSyncDirection: 'pull-resolved',
+      lastDeviceName: remote.deviceName,
+    });
+    return { status: 'pulled', message: 'Pulled cloud changes (overwrote local).' };
+  }
+}
+
+// Auto-push on local data changes (debounced).
+let autoPushTimer = null;
+function scheduleAutoPush() {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) return;
+  if (autoPushTimer) clearTimeout(autoPushTimer);
+  autoPushTimer = setTimeout(async () => {
+    try {
+      const result = await syncPush();
+      const localHash = await hashState(collectLocalState());
+      setSyncState({
+        lastPushHash: localHash,
+        lastSyncTime: result.serverTime,
+        lastSyncDirection: 'auto-push',
+        lastDeviceName: cfg.deviceName,
+      });
+      updateSyncIndicator();
+    } catch (e) {
+      // Silent failure - the next manual Sync Now will surface the issue.
+      console.warn('Auto-push failed:', e.message);
+    }
+  }, 4000); // 4 second debounce
+}
+
+// Wrap setters to trigger auto-push. We don't override the original
+// functions because that would break the call sites; we replace them
+// fully here. Order matters: these must come AFTER the original
+// definitions, so we re-wrap.
+const _origSetEvents = setEvents;
+const _origSetSwaps = setSwaps;
+const _origSetAnchor = setAnchor;
+const _origSetLeadTime = setLeadTime;
+const _origSetSchool = setSchool;
+const _origSetRequireDays = setRequireDays;
+const _origSetVacationBlocks = setVacationBlocks;
+const _origSetFireOverrides = setFireOverrides;
+const _origSetResolvedAlerts = setResolvedAlerts;
+setEvents = function(arr) { _origSetEvents(arr); scheduleAutoPush(); };
+setSwaps = function(obj) { _origSetSwaps(obj); scheduleAutoPush(); };
+setAnchor = function(d) { _origSetAnchor(d); scheduleAutoPush(); };
+setLeadTime = function(n) { _origSetLeadTime(n); scheduleAutoPush(); };
+setSchool = function(obj) { _origSetSchool(obj); scheduleAutoPush(); };
+setRequireDays = function(obj) { _origSetRequireDays(obj); scheduleAutoPush(); };
+setVacationBlocks = function(arr) { _origSetVacationBlocks(arr); scheduleAutoPush(); };
+setFireOverrides = function(obj) { _origSetFireOverrides(obj); scheduleAutoPush(); };
+setResolvedAlerts = function(obj) { _origSetResolvedAlerts(obj); scheduleAutoPush(); };
+
+function updateSyncIndicator() {
+  const el = document.getElementById('syncIndicator');
+  if (!el) return;
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) {
+    el.textContent = '(cloud sync off)';
+    el.style.color = 'var(--text-dim)';
+    return;
+  }
+  const s = getSyncState();
+  if (!s.lastSyncTime) {
+    el.textContent = '(never synced)';
+    el.style.color = 'var(--alert)';
+    return;
+  }
+  const ago = Math.round((Date.now() - new Date(s.lastSyncTime).getTime()) / 60000);
+  let agoText;
+  if (ago < 1) agoText = 'just now';
+  else if (ago < 60) agoText = ago + ' min ago';
+  else if (ago < 1440) agoText = Math.round(ago / 60) + ' hr ago';
+  else agoText = Math.round(ago / 1440) + ' days ago';
+  el.textContent = `synced ${agoText} (${s.lastDeviceName || '?'})`;
+  el.style.color = 'var(--text-dim)';
+}
+
+// ============================================================
+// WIRE UP UI
+// ============================================================
+function rerender() {
+  renderToday();
+  renderAlerts();
+  // Hide all views, show selected
+  document.getElementById('dayList').style.display = (currentView === 'list') ? '' : 'none';
+  document.getElementById('weekView').style.display = (currentView === 'week') ? '' : 'none';
+  document.getElementById('monthView').style.display = (currentView === 'month') ? '' : 'none';
+  document.getElementById('viewNav').style.display = (currentView === 'list') ? 'none' : 'flex';
+
+  const titleEl = document.getElementById('viewTitle');
+  if (currentView === 'list') titleEl.textContent = 'Next 14 Days';
+  else if (currentView === 'week') titleEl.textContent = 'Week';
+  else titleEl.textContent = 'Month';
+
+  if (currentView === 'list') renderDayList();
+  else if (currentView === 'week') renderWeekView();
+  else renderMonthView();
+
+  renderEventList();
+  renderSwapList();
+  renderVacationBlockList();
+  renderDaysOwed();
+  updateArchiveIndicator();
+}
+
+function updateArchiveIndicator() {
+  const el = document.getElementById('archiveIndicator');
+  if (!el) return;
+  const hidden = getHiddenEventCount();
+  const days = getRetentionDays();
+  if (hidden === 0 || days === 0) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = '';
+  el.innerHTML = `📁 ${hidden} event${hidden === 1 ? '' : 's'} hidden (older than ${days} days). ` +
+    `<a href="#" id="archiveShowAll" style="color:var(--keith);">Show all</a> · ` +
+    `<a href="#" id="archiveOpenSettings" style="color:var(--text-dim);">change setting</a>`;
+  const showAll = document.getElementById('archiveShowAll');
+  if (showAll) showAll.addEventListener('click', (e) => {
+    e.preventDefault();
+    setRetentionDays(0);
+    document.getElementById('retentionDays').value = 0;
+    document.getElementById('retentionDaysLabel').textContent = 'Show all history';
+    rerender();
+  });
+  const openSettings = document.getElementById('archiveOpenSettings');
+  if (openSettings) openSettings.addEventListener('click', (e) => {
+    e.preventDefault();
+    const det = document.querySelector('details[data-section="settings"]');
+    if (det) det.open = true;
+    document.getElementById('retentionDays').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
+
+// View toggle buttons
+document.querySelectorAll('.vt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    viewOffset = 0;
+    rerender();
+  });
+});
+
+// Prev/Next nav for week/month views
+document.getElementById('viewPrev').addEventListener('click', () => {
+  viewOffset -= 1;
+  rerender();
+});
+document.getElementById('viewNext').addEventListener('click', () => {
+  viewOffset += 1;
+  rerender();
+});
+
+// Info modal
+document.getElementById('infoBtn').addEventListener('click', () => {
+  document.getElementById('infoModal').classList.add('show');
+});
+document.getElementById('closeInfo').addEventListener('click', () => {
+  document.getElementById('infoModal').classList.remove('show');
+});
+document.getElementById('infoModal').addEventListener('click', (e) => {
+  if (e.target.id === 'infoModal') {
+    document.getElementById('infoModal').classList.remove('show');
+  }
+});
+
+document.getElementById('syncBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('syncBtn');
+  const cfg = getSyncConfig();
+  // Always re-render first so local view is current
+  rerender();
+  if (!cfg.url || !cfg.secret) {
+    // No cloud configured -> just a local re-render
+    btn.textContent = '✓ Refreshed';
+    setTimeout(() => { btn.textContent = '🔄 Sync Now'; }, 1200);
+    updateSyncIndicator();
+    return;
+  }
+  btn.textContent = '⏳ Syncing...';
+  btn.disabled = true;
+  try {
+    const result = await syncNow();
+    rerender();
+    updateSyncIndicator();
+    if (result.status === 'error') {
+      btn.textContent = '⚠ Sync error';
+      alert(result.message);
+    } else if (result.status === 'pulled') {
+      btn.textContent = '✓ Pulled';
+    } else if (result.status === 'pushed') {
+      btn.textContent = '✓ Pushed';
+    } else if (result.status === 'in-sync') {
+      btn.textContent = '✓ In sync';
+    } else {
+      btn.textContent = '✓ Synced';
+    }
+  } catch (e) {
+    btn.textContent = '⚠ Sync error';
+    alert('Sync error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = '🔄 Sync Now'; }, 2000);
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const ics = generateICS();
+  const blob = new Blob([ics], { type: 'text/calendar' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hubbard_schedule.ics';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// OFW: Open the official login/portal page in a new tab.
+// User logs in there, navigates to Calendar, hits Export, downloads the .ics,
+// returns here, and uses the Import OFW File button to load it in.
+// (We deliberately do NOT automate the login — see m24/m25 conversation.)
+document.getElementById('ofwOpenBtn').addEventListener('click', () => {
+  window.open('https://www.ourfamilywizard.com/', '_blank', 'noopener');
+});
+
+function updateOfwFreshness() {
+  const el = document.getElementById('ofwFreshness');
+  if (!el) return;
+  const last = localStorage.getItem('hubbard_ofw_last_import');
+  const count = localStorage.getItem('hubbard_ofw_last_count');
+  if (!last) {
+    el.textContent = '(OFW: never imported)';
+    el.style.color = 'var(--alert)';
+    return;
+  }
+  const ago = Math.round((Date.now() - new Date(last).getTime()) / 60000);
+  let agoText;
+  if (ago < 1) agoText = 'just now';
+  else if (ago < 60) agoText = ago + ' min ago';
+  else if (ago < 1440) agoText = Math.round(ago / 60) + ' hr ago';
+  else agoText = Math.round(ago / 1440) + ' days ago';
+  // Color escalates with age
+  const daysOld = Math.floor(ago / 1440);
+  if (daysOld >= 30) {
+    el.style.color = 'var(--conflict)';
+    el.textContent = `⚠ OFW last imported ${agoText} (${count || '?'} events) — over a month ago, time to refresh`;
+  } else if (daysOld >= 14) {
+    el.style.color = 'var(--alert)';
+    el.textContent = `OFW last imported ${agoText} (${count || '?'} events) — consider refreshing soon`;
+  } else {
+    el.style.color = 'var(--text-dim)';
+    el.textContent = `OFW last imported ${agoText} (${count || '?'} events)`;
+  }
+}
+
+// Clear all OFW-sourced events (m61). Preserves manually-added events.
+// Per-day flags (requireDays) tied to those dates stay — user may want them for re-import.
+document.getElementById('clearOfwBtn').addEventListener('click', () => {
+  const all = getEvents();
+  const ofwCount = all.filter(e => e.source === 'ofw').length;
+  if (ofwCount === 0) {
+    alert('No OFW-sourced events to clear.');
+    return;
+  }
+  if (!confirm(
+    `Clear ${ofwCount} OFW-imported event${ofwCount === 1 ? '' : 's'}?\n\n` +
+    `This wipes only events tagged as imported from OFW. Manually-added events are preserved. ` +
+    `Day flags ("I want/need to be available") are preserved too — they're attached to dates, not events.\n\n` +
+    `After clearing, re-import your .ics file to repopulate with current data.`
+  )) return;
+  const kept = all.filter(e => e.source !== 'ofw');
+  setEvents(kept);
+  rerender();
+  alert(`Cleared ${ofwCount} OFW event${ofwCount === 1 ? '' : 's'}. Now re-import your .ics file to refresh.`);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const imported = parseICS(reader.result);
+    const existing = getEvents();
+
+    // Update-on-match dedup (m61). For each imported event:
+    //   - If a stored event has same name+date, UPDATE it (refresh time and other fields)
+    //   - Otherwise add as a new event
+    // Existing event IDs are preserved so any references (e.g. per-day flags by date) stay valid.
+    let updated = 0, added = 0;
+    const existingByKey = new Map();
+    for (const ev of existing) {
+      existingByKey.set(ev.name + '|' + ev.date, ev);
+    }
+    const result = existing.slice();
+    for (const imp of imported) {
+      const key = imp.name + '|' + imp.date;
+      const match = existingByKey.get(key);
+      if (match) {
+        // Update in place — keep original id, refresh time and source/anything else changed
+        match.time = imp.time;
+        match.source = imp.source || match.source;
+        updated++;
+      } else {
+        result.push(imp);
+        added++;
+      }
+    }
+    setEvents(result);
+    localStorage.setItem('hubbard_ofw_last_import', new Date().toISOString());
+    localStorage.setItem('hubbard_ofw_last_count', String(imported.length));
+    updateOfwFreshness();
+    rerender();
+    let summary = `OFW import done.\n\n`;
+    if (added > 0) summary += `${added} new event${added === 1 ? '' : 's'} added.\n`;
+    if (updated > 0) summary += `${updated} existing event${updated === 1 ? '' : 's'} updated (refreshed times, etc.).\n`;
+    if (added === 0 && updated === 0) summary += `Nothing changed — the .ics file had no events that match dates after your retention cutoff.\n`;
+    summary += `\nDay flags (\"I want/need to be available\") and other settings preserved.`;
+    alert(summary);
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('importSchoolBtn').addEventListener('click', () => {
+  document.getElementById('importSchoolFile').click();
+});
+document.getElementById('importSchoolFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const parsed = parseSchoolICS(reader.result);
+    setSchool(parsed);
+    rerender();
+    alert(`Imported school calendar: ${parsed.events.length} events, ${parsed.noSchoolDays.length} no-school days detected.\n\nThe app will now use these dates for Spring/Fall/Winter Break holiday parent-time rules.`);
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('addEventBtn').addEventListener('click', () => {
+  const name = document.getElementById('eventName').value.trim();
+  const date = document.getElementById('eventDate').value;
+  const time = document.getElementById('eventTime').value;
+  const requireDay = document.getElementById('eventRequireDay').checked;
+  if (!name || !date) { alert('Need name and date'); return; }
+  const events = getEvents();
+  events.push({
+    id: Math.random().toString(36).slice(2, 12),
+    name, date, time, requireMe: false, tradeNeeded: false
+  });
+  setEvents(events);
+  if (requireDay) setDayRequired(date, true);
+  document.getElementById('eventName').value = '';
+  document.getElementById('eventRequireDay').checked = false;
+  rerender();
+});
+
+// Time-Off Block wiring (m48)
+// Scan a date range for decreed-holiday days that would conflict with a block.
+// Returns array of {iso, name, parent} for each holiday day in range.
+function findHolidayConflictsInRange(start, end) {
+  const out = [];
+  const startD = parseDate(start);
+  const endD = parseDate(end);
+  for (let d = new Date(startD); d <= endD; d = addDays(d, 1)) {
+    const h = holidayForDate(d);
+    if (h && h.controlling) {
+      out.push({ iso: fmtISO(d), name: h.name, parent: h.parent });
+    }
+  }
+  return out;
+}
+
+// Re-scan and update the inline warning panel whenever block inputs change
+function updateBlockHolidayWarning() {
+  const start = document.getElementById('blockStart').value;
+  const end = document.getElementById('blockEnd').value;
+  const blockParent = document.getElementById('blockParent').value;
+  const warningEl = document.getElementById('blockHolidayWarning');
+  if (!start || !end || end < start) {
+    warningEl.style.display = 'none';
+    warningEl.innerHTML = '';
+    return;
+  }
+  const conflicts = findHolidayConflictsInRange(start, end);
+  // Only flag days where the holiday assigns the OTHER parent — those are the legal conflicts
+  const real = conflicts.filter(c => c.parent !== blockParent);
+  if (real.length === 0) {
+    warningEl.style.display = 'none';
+    warningEl.innerHTML = '';
+    return;
+  }
+  const list = real.map(c =>
+    `<li>${fmtPretty(parseDate(c.iso))}: <b>${escapeHTML(c.name)}</b> → assigned to <b>${escapeHTML(c.parent)}</b></li>`
+  ).join('');
+  warningEl.innerHTML = `
+    <div style="font-weight:600;color:var(--alert);margin-bottom:6px;">⚠ Holiday conflicts found in this range</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">
+      Per Decree ¶ 6(c), holiday parent-time controls these days. Adding the block without an override will leave the holiday parent in custody on these specific days; the block applies to the rest of the range.
+    </div>
+    <ul style="font-size:11px;margin:0 0 10px 18px;color:var(--text);">${list}</ul>
+    <label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;text-transform:none;letter-spacing:0;color:var(--conflict);cursor:pointer;line-height:1.4;">
+      <input type="checkbox" id="blockOverrideHolidays" style="margin-top:2px;">
+      <span>I understand the legal effect — <b>override holiday parent-time</b> on these days anyway. (Use only when you and Jamie have agreed in writing or there is some other legal basis.)</span>
+    </label>
+  `;
+  warningEl.style.display = 'block';
+}
+
+// Wire date change events for live conflict detection
+document.getElementById('blockStart').addEventListener('change', updateBlockHolidayWarning);
+document.getElementById('blockEnd').addEventListener('change', updateBlockHolidayWarning);
+document.getElementById('blockParent').addEventListener('change', updateBlockHolidayWarning);
+
+document.getElementById('addBlockBtn').addEventListener('click', () => {
+  const parent = document.getElementById('blockParent').value;
+  const start = document.getElementById('blockStart').value;
+  const end = document.getElementById('blockEnd').value;
+  const note = document.getElementById('blockNote').value.trim();
+  const errorEl = document.getElementById('blockError');
+  errorEl.textContent = '';
+  if (!start || !end) {
+    errorEl.textContent = 'Need both start and end dates.';
+    return;
+  }
+  if (end < start) {
+    errorEl.textContent = 'End date must be on or after start date.';
+    return;
+  }
+  // Check for holiday conflicts where the OTHER parent has decreed time
+  const conflicts = findHolidayConflictsInRange(start, end).filter(c => c.parent !== parent);
+  let overrideHolidays = false;
+  if (conflicts.length > 0) {
+    const overrideEl = document.getElementById('blockOverrideHolidays');
+    if (!overrideEl || !overrideEl.checked) {
+      errorEl.textContent = `Block has ${conflicts.length} holiday conflict${conflicts.length === 1 ? '' : 's'}. Either adjust the range, or check the override box above.`;
+      return;
+    }
+    overrideHolidays = true;
+  }
+  const blocks = getVacationBlocks();
+  blocks.push({
+    id: 'block-' + Math.random().toString(36).slice(2, 10),
+    parent, start, end, note,
+    overrideHolidays
+  });
+  setVacationBlocks(blocks);
+  document.getElementById('blockStart').value = '';
+  document.getElementById('blockEnd').value = '';
+  document.getElementById('blockNote').value = '';
+  document.getElementById('blockHolidayWarning').style.display = 'none';
+  document.getElementById('blockHolidayWarning').innerHTML = '';
+  rerender();
+});
+
+document.getElementById('anchorDate').value = getAnchor();
+document.getElementById('anchorDate').addEventListener('change', (e) => {
+  setAnchor(e.target.value);
+  rerender();
+});
+
+document.getElementById('leadTimeDays').value = getLeadTime();
+document.getElementById('leadTimeDays').addEventListener('change', (e) => {
+  setLeadTime(parseInt(e.target.value));
+  rerender();
+});
+
+// Retention slider
+function formatRetentionLabel(days) {
+  if (days === 0) return 'Show all history';
+  if (days < 60) return days + ' days';
+  if (days < 730) return Math.round(days / 30) + ' months (' + days + ' days)';
+  return (days / 365).toFixed(1).replace('.0', '') + ' years (' + days + ' days)';
+}
+function syncRetentionUI() {
+  const v = getRetentionDays();
+  document.getElementById('retentionDays').value = v;
+  document.getElementById('retentionDaysLabel').textContent = formatRetentionLabel(v);
+}
+syncRetentionUI();
+document.getElementById('retentionDays').addEventListener('input', (e) => {
+  const v = parseInt(e.target.value);
+  document.getElementById('retentionDaysLabel').textContent = formatRetentionLabel(v);
+});
+document.getElementById('retentionDays').addEventListener('change', (e) => {
+  setRetentionDays(parseInt(e.target.value));
+  rerender();
+});
+
+// Permanent delete
+document.getElementById('purgeOldBtn').addEventListener('click', () => {
+  const days = getRetentionDays();
+  if (days === 0) {
+    alert('Retention is set to "show all history" — nothing to purge. Change the slider first.');
+    return;
+  }
+  const hidden = getHiddenEventCount();
+  if (hidden === 0) {
+    alert('No events older than ' + days + ' days. Nothing to purge.');
+    return;
+  }
+  if (!confirm('Permanently delete ' + hidden + ' event' + (hidden === 1 ? '' : 's') +
+               ' older than ' + days + ' days?\n\nThis cannot be undone. Export to .ics first if you want a backup.')) return;
+  const removed = deleteEventsOlderThan(days);
+  alert('Deleted ' + removed + ' event' + (removed === 1 ? '' : 's') + '.');
+  rerender();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Wipe all stored events, swaps, and settings?')) return;
+  localStorage.removeItem(ANCHOR_KEY);
+  localStorage.removeItem(EVENTS_KEY);
+  localStorage.removeItem(SWAPS_KEY);
+  localStorage.removeItem(LEADTIME_KEY);
+  localStorage.removeItem(RETENTION_KEY);
+  localStorage.removeItem(REQUIRE_DAYS_KEY);
+  localStorage.removeItem(VACATION_BLOCKS_KEY);
+  localStorage.removeItem(FIRE_OVERRIDES_KEY);
+  localStorage.removeItem(RESOLVED_ALERTS_KEY);
+  location.reload();
+});
+
+// Cloud Sync Settings wiring
+function loadSyncForm() {
+  const cfg = getSyncConfig();
+  document.getElementById('syncUrl').value = cfg.url || '';
+  document.getElementById('syncSecret').value = cfg.secret || '';
+  document.getElementById('syncDeviceName').value = cfg.deviceName || '';
+}
+loadSyncForm();
+
+document.getElementById('syncSaveBtn').addEventListener('click', () => {
+  const url = document.getElementById('syncUrl').value.trim();
+  const secret = document.getElementById('syncSecret').value.trim();
+  const deviceName = document.getElementById('syncDeviceName').value.trim();
+  if (url && !/^https?:\/\//.test(url)) {
+    document.getElementById('syncStatus').textContent = 'URL must start with https://';
+    return;
+  }
+  if (secret && secret.length < 16) {
+    document.getElementById('syncStatus').textContent = 'Secret must be at least 16 characters.';
+    return;
+  }
+  setSyncConfig({ url, secret, deviceName });
+  document.getElementById('syncStatus').textContent = 'Saved. Tap "Test Connection" to verify.';
+  updateSyncIndicator();
+});
+
+document.getElementById('syncTestBtn').addEventListener('click', async () => {
+  const status = document.getElementById('syncStatus');
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) {
+    status.textContent = 'Configure URL + secret first, then Save.';
+    return;
+  }
+  status.textContent = 'Testing...';
+  try {
+    // GET ping — no auth required
+    const pingUrl = cfg.url + (cfg.url.indexOf('?') >= 0 ? '&' : '?') + 'action=ping';
+    const res = await fetch(pingUrl, { method: 'GET', redirect: 'follow' });
+    if (res.ok) {
+      const j = await res.json();
+      if (j.ok) {
+        status.textContent = '✓ Apps Script reachable at ' + j.time + '. Now testing auth...';
+        const pull = await syncPull();
+        if (pull.exists) {
+          status.textContent = '✓ Apps Script reachable, secret valid. Cloud has data from ' +
+            pull.deviceName + ' at ' + new Date(pull.serverTime).toLocaleString();
+        } else {
+          status.textContent = '✓ Apps Script reachable, secret valid. Cloud is empty — your first Sync Now will upload local state.';
+        }
+      } else {
+        status.textContent = '✗ Ping response missing ok flag: ' + JSON.stringify(j);
+      }
+    } else {
+      status.textContent = '✗ Apps Script returned HTTP ' + res.status;
+    }
+  } catch (e) {
+    status.textContent = '✗ Connection error: ' + e.message;
+  }
+});
+
+document.getElementById('syncForcePullBtn').addEventListener('click', async () => {
+  const status = document.getElementById('syncStatus');
+  if (!confirm('Pull cloud state and OVERWRITE local data? Local-only changes will be lost.')) return;
+  status.textContent = 'Pulling...';
+  try {
+    const result = await syncPull();
+    if (!result.exists) {
+      status.textContent = 'Cloud is empty — nothing to pull.';
+      return;
+    }
+    applyRemoteState(result.state);
+    const localHash = await hashState(collectLocalState());
+    setSyncState({
+      lastPushHash: localHash,
+      lastSyncTime: result.serverTime,
+      lastSyncDirection: 'force-pull',
+      lastDeviceName: result.deviceName,
+    });
+    status.textContent = '✓ Pulled from ' + result.deviceName + '.';
+    rerender();
+    updateSyncIndicator();
+  } catch (e) {
+    status.textContent = '✗ Pull error: ' + e.message;
+  }
+});
+
+document.getElementById('syncForcePushBtn').addEventListener('click', async () => {
+  const status = document.getElementById('syncStatus');
+  if (!confirm('Push local state and OVERWRITE cloud? Cloud-only changes will be lost.')) return;
+  status.textContent = 'Pushing...';
+  try {
+    const result = await syncPush();
+    const localHash = await hashState(collectLocalState());
+    setSyncState({
+      lastPushHash: localHash,
+      lastSyncTime: result.serverTime,
+      lastSyncDirection: 'force-push',
+      lastDeviceName: result.deviceName,
+    });
+    status.textContent = '✓ Pushed.';
+    updateSyncIndicator();
+  } catch (e) {
+    status.textContent = '✗ Push error: ' + e.message;
+  }
+});
+
+// School feed manager wiring
+renderSchoolFeedManager();
+
+document.getElementById('schoolRefreshAllBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('schoolRefreshAllBtn');
+  const status = document.getElementById('schoolFeedStatus');
+  btn.disabled = true;
+  btn.textContent = '⏳ Refreshing...';
+  status.textContent = '';
+  try {
+    const result = await refreshAllFeeds();
+    status.textContent = `✓ Refreshed ${result.successes} feed${result.successes === 1 ? '' : 's'}` +
+      (result.errors > 0 ? `, ${result.errors} error${result.errors === 1 ? '' : 's'}` : '') +
+      `. ${result.totalNoSchoolDays} no-school day${result.totalNoSchoolDays === 1 ? '' : 's'} detected.`;
+    renderSchoolFeedManager();
+    rerender();
+  } catch (e) {
+    status.textContent = '✗ ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Refresh All Enabled';
+  }
+});
+
+document.getElementById('schoolAddCustomBtn').addEventListener('click', () => {
+  const form = document.getElementById('schoolAddCustomForm');
+  form.style.display = form.style.display === 'none' ? '' : 'none';
+});
+document.getElementById('customFeedCancelBtn').addEventListener('click', () => {
+  document.getElementById('schoolAddCustomForm').style.display = 'none';
+  document.getElementById('customFeedName').value = '';
+  document.getElementById('customFeedUrl').value = '';
+});
+document.getElementById('customFeedSaveBtn').addEventListener('click', () => {
+  const name = document.getElementById('customFeedName').value.trim();
+  const url = document.getElementById('customFeedUrl').value.trim();
+  if (!name || !url) {
+    alert('Need name and URL.');
+    return;
+  }
+  if (!/^https?:\/\//.test(url)) {
+    alert('URL must start with https://');
+    return;
+  }
+  const s = getSchool();
+  s.feeds.push({
+    id: 'custom-' + Math.random().toString(36).slice(2,10),
+    name, url, enabled: true,
+    lastFetched: null, lastError: null, eventCount: 0
+  });
+  setSchool(s);
+  document.getElementById('schoolAddCustomForm').style.display = 'none';
+  document.getElementById('customFeedName').value = '';
+  document.getElementById('customFeedUrl').value = '';
+  renderSchoolFeedManager();
+});
+
+// Initial render + sync indicator
+rerender();
+updateSyncIndicator();
+updateOfwFreshness();
+// Refresh the indicator every 30 seconds so "X min ago" stays current
+setInterval(() => { updateSyncIndicator(); updateOfwFreshness(); }, 30000);
+// Auto-sync on page load — visible status (m48).
+// Shows a brief banner while syncing, then fades out.
+(async () => {
+  const cfg = getSyncConfig();
+  if (!cfg.url || !cfg.secret) return;
+  const indicator = document.getElementById('syncIndicator');
+  if (indicator) {
+    indicator.textContent = '⏳ Syncing with cloud…';
+    indicator.style.color = 'var(--keith)';
+  }
+  try {
+    const r = await syncNow();
+    if (r.status === 'pulled') rerender();
+    updateSyncIndicator();
+  } catch (e) {
+    if (indicator) {
+      indicator.textContent = '⚠ Auto-sync failed: ' + e.message + ' (manual sync still works)';
+      indicator.style.color = 'var(--alert)';
+      // Revert to normal after 8 seconds
+      setTimeout(() => updateSyncIndicator(), 8000);
+    }
+  }
+})();
+
+// PWA service worker registration (m64). Only runs when served from http(s)://, not file://.
+// When installed, makes the app available offline and lets Android offer "Install" prompt.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => {
+      console.log('Service worker registration deferred:', err.message);
+    });
+  });
+}
+</script>
+</body>
+</html>
